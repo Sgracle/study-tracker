@@ -6,7 +6,7 @@ import { HistoryList } from './components/HistoryList'
 import { LogEditor } from './components/LogEditor'
 import { LoginForm } from './components/LoginForm'
 import { StatsBar } from './components/StatsBar'
-import type { BaguTopic, CarlProblem } from './data/curriculum'
+import type { AlgoProblem, BaguTopic } from './data/curriculum'
 import { supabase } from './lib/supabase'
 import type {
   DailyLog,
@@ -283,7 +283,11 @@ function Dashboard({ session }: DashboardProps) {
     setUpdatingProgressKey(null)
   }
 
-  async function handleAddCarlToDraft(chapterTitle: string, problem: CarlProblem) {
+  async function handleAddCarlToDraft(
+    sourceLabel: string,
+    groupTitle: string,
+    problem: AlgoProblem,
+  ) {
     if (!progressMap[problem.key]) {
       await updateItemProgress(problem.key, 'carl', 'done')
     }
@@ -292,7 +296,7 @@ function Dashboard({ session }: DashboardProps) {
       if (prev.solved_problem_ids.includes(problem.key)) {
         return prev
       }
-      const line = `- [代码随想录·${chapterTitle}] LC ${problem.lcNumber}. ${problem.title}（${problem.difficulty}）`
+      const line = `- [${sourceLabel}·${groupTitle}] LC ${problem.lcNumber}. ${problem.title}（${problem.difficulty}）`
       const nextContent = prev.study_content.trim()
         ? `${prev.study_content.trim()}\n${line}`
         : line
@@ -385,7 +389,7 @@ function Dashboard({ session }: DashboardProps) {
           className={`tab-btn ${activeTab === 'carl' ? 'tab-btn-active' : ''}`}
           onClick={() => setActiveTab('carl')}
         >
-          《代码随想录》题单
+          CodeTop 高频题单
         </button>
         <button
           type="button"

@@ -1,4 +1,4 @@
-import { ALL_BAGU_TOPICS, ALL_CARL_PROBLEMS } from '../data/curriculum'
+import { ALL_BAGU_TOPICS, ALL_CODETOP_PROBLEMS } from '../data/curriculum'
 import type { DailyLog, ProgressMap } from '../types/dailyLog'
 import { computeCurrentStreak } from '../types/dailyLog'
 
@@ -12,7 +12,7 @@ export function StatsBar({ logs, progressMap }: StatsBarProps) {
   const totalProblems = logs.reduce((sum, item) => sum + item.problems_solved, 0)
   const currentStreak = computeCurrentStreak(logs)
 
-  const carlSolvedCount = ALL_CARL_PROBLEMS.filter(
+  const codetopSolvedCount = ALL_CODETOP_PROBLEMS.filter(
     (item) =>
       progressMap[item.key] === 'done' || progressMap[item.key] === 'review',
   ).length
@@ -30,12 +30,12 @@ export function StatsBar({ logs, progressMap }: StatsBarProps) {
       </article>
 
       <article className="card stat-card">
-        <span className="stat-label">代码随想录进度</span>
+        <span className="stat-label">CodeTop 高频进度</span>
         <strong className="stat-value">
-          {carlSolvedCount}
-          <span className="stat-total"> / {ALL_CARL_PROBLEMS.length}</span>
+          {codetopSolvedCount}
+          <span className="stat-total"> / {ALL_CODETOP_PROBLEMS.length}</span>
         </strong>
-        <span className="stat-unit">核心题单已刷</span>
+        <span className="stat-unit">后端高频题单已刷</span>
       </article>
 
       <article className="card stat-card">

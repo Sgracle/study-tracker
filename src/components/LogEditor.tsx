@@ -59,7 +59,7 @@ export function LogEditor({
         <div>
           <h2>每日打卡记录</h2>
           <p className="muted">
-            可手动填写，也可从顶部「代码随想录」或「Java 八股」清单中一键点选填入。
+            可手动填写，也可从顶部「CodeTop 高频题单」或「Java 八股」清单中一键点选填入。
           </p>
         </div>
         <div className="badge-group">
@@ -77,7 +77,7 @@ export function LogEditor({
           className="btn btn-chip"
           onClick={() => onJumpTab('carl')}
         >
-          去《代码随想录》选题 +
+          去 CodeTop / 题单选题 +
         </button>
         <button
           type="button"
@@ -210,7 +210,7 @@ export function LogEditor({
           </div>
           <textarea
             rows={6}
-            placeholder="点击上方快捷模板或从《代码随想录》/ Java 八股清单点选自动填入..."
+            placeholder="点击上方快捷模板或从 CodeTop 题单 / Java 八股清单点选自动填入..."
             value={draft.study_content}
             onChange={(event) => onDraftChange({ study_content: event.target.value })}
           />
