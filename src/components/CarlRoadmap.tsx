@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { loadProblemAnimation } from '../data/animations'
 import type { ProblemAnimation } from '../data/animations'
-import {
-  ALL_BAGU_TOPICS,
-  CARL_CHAPTERS,
-  CODETOP_GROUPS,
-} from '../data/curriculum'
+import { ALL_BAGU_TOPICS, CODETOP_GROUPS } from '../data/curriculum'
 import type { AlgoProblem } from '../data/curriculum'
 import { loadSolutionDetail } from '../data/solutions'
 import type { SolutionDetail } from '../data/solutions'
@@ -38,7 +34,6 @@ interface CarlRoadmapProps {
   onJumpFlash: () => void
 }
 
-type TrackMode = 'codetop' | 'carl'
 type DetailTab = 'statement' | 'anim' | 'guide' | 'code'
 
 const TODAY_TARGET_COUNT = 3
@@ -54,7 +49,6 @@ export function CarlRoadmap({
   onSaveDaily,
   onJumpFlash,
 }: CarlRoadmapProps) {
-  const [trackMode, setTrackMode] = useState<TrackMode>('codetop')
   const [selectedGroup, setSelectedGroup] = useState<string>('all')
   const [searchOpen, setSearchOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
@@ -69,7 +63,7 @@ export function CarlRoadmap({
   const [loadingKeys, setLoadingKeys] = useState<Record<string, boolean>>({})
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
-  const groups = trackMode === 'codetop' ? CODETOP_GROUPS : CARL_CHAPTERS
+  const groups = CODETOP_GROUPS
   const allTrackProblems = groups.flatMap((g) => g.problems)
   const dueProblems = allTrackProblems
     .filter((p) => isProgressDue(progressMap[p.key], 'carl', nowMs))
@@ -143,11 +137,6 @@ export function CarlRoadmap({
     }
   }
 
-  function handleTrackSwitch(nextTrack: TrackMode) {
-    setTrackMode(nextTrack)
-    setSelectedGroup('all')
-  }
-
   async function ensureAssetsLoaded(lcNumber: string) {
     const needStmt = !statements[lcNumber]
     const needSol = !solutions[lcNumber]
@@ -195,27 +184,59 @@ export function CarlRoadmap({
     }
   }
 
-  const showGroupHeading =
-    trackMode === 'carl' && activeGroupKey === 'all' && !normalizedKeyword
-
   return (
     <section className="card curriculum-card roadmap-clean-card">
-      <div className="roadmap-top-bar">
-        <div className="track-switcher" role="tablist" aria-label="题单路线切换">
+      <div className="roadmap-pill-header">
+        <div className="chapter-pills roadmap-pills" role="tablist" aria-label="范围筛选">
           <button
             type="button"
-            className={`seg-btn ${trackMode === 'codetop' ? 'seg-btn-active' : ''}`}
-            onClick={() => handleTrackSwitch('codetop')}
+            className={`pill pill-today ${activeGroupKey === 'today' ? 'pill-today-active' : ''}`}
+            onClick={() => setSelectedGroup('today')}
           >
-            CodeTop
+            今日 {todayDoneCount}/{todayQueue.length}
           </button>
+          {dueProblems.length > 0 && (
+            <button
+              type="button"
+              className={`pill pill-due ${activeGroupKey === 'due' ? 'pill-due-active' : ''}`}
+              onClick={() => setSelectedGroup('due')}
+            >
+              待复习 {dueProblems.length}
+            </button>
+          )}
           <button
             type="button"
-            className={`seg-btn ${trackMode === 'carl' ? 'seg-btn-active' : ''}`}
-            onClick={() => handleTrackSwitch('carl')}
+            className={`pill ${activeGroupKey === 'all' ? 'pill-active' : ''}`}
+            onClick={() => setSelectedGroup('all')}
           >
-            随想录
+            全部
           </button>
+          {groups.map((group) => {
+            const doneInGroup = group.problems.filter(
+              (p) => progressMap[p.key]?.status === 'done',
+            ).length
+            const pct =
+              group.problems.length > 0
+                ? Math.round((doneInGroup / group.problems.length) * 100)
+                : 0
+            return (
+              <button
+                key={group.id}
+                type="button"
+                className={`pill pill-meter ${activeGroupKey === group.id ? 'pill-active' : ''} ${pct === 100 ? 'pill-meter-full' : ''}`}
+                onClick={() => setSelectedGroup(group.id)}
+              >
+                <span>{group.title}</span>
+                {pct > 0 && (
+                  <span
+                    className="pill-meter-bar"
+                    style={{ width: `${pct}%` }}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            )
+          })}
         </div>
 
         <button
@@ -251,64 +272,13 @@ export function CarlRoadmap({
         <input
           type="search"
           autoFocus
+          enterKeyHint="search"
           className="search-input roadmap-search-input"
           placeholder="题号或名称"
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
         />
       )}
-
-      <div className="chapter-pills roadmap-pills" role="tablist" aria-label="范围筛选">
-        <button
-          type="button"
-          className={`pill pill-today ${activeGroupKey === 'today' ? 'pill-today-active' : ''}`}
-          onClick={() => setSelectedGroup('today')}
-        >
-          今日 {todayDoneCount}/{todayQueue.length}
-        </button>
-        {dueProblems.length > 0 && (
-          <button
-            type="button"
-            className={`pill pill-due ${activeGroupKey === 'due' ? 'pill-due-active' : ''}`}
-            onClick={() => setSelectedGroup('due')}
-          >
-            待复习 {dueProblems.length}
-          </button>
-        )}
-        <button
-          type="button"
-          className={`pill ${activeGroupKey === 'all' ? 'pill-active' : ''}`}
-          onClick={() => setSelectedGroup('all')}
-        >
-          全部
-        </button>
-        {groups.map((group) => {
-          const doneInGroup = group.problems.filter(
-            (p) => progressMap[p.key]?.status === 'done',
-          ).length
-          const pct =
-            group.problems.length > 0
-              ? Math.round((doneInGroup / group.problems.length) * 100)
-              : 0
-          return (
-            <button
-              key={group.id}
-              type="button"
-              className={`pill pill-meter ${activeGroupKey === group.id ? 'pill-active' : ''} ${pct === 100 ? 'pill-meter-full' : ''}`}
-              onClick={() => setSelectedGroup(group.id)}
-            >
-              <span>{group.title}</span>
-              {pct > 0 && (
-                <span
-                  className="pill-meter-bar"
-                  style={{ width: `${pct}%` }}
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          )
-        })}
-      </div>
 
       <div className="chapter-groups roadmap-list-wrap">
         {visibleGroups.map((group) => {
@@ -325,12 +295,6 @@ export function CarlRoadmap({
 
           return (
             <div key={group.id} className="chapter-block">
-              {showGroupHeading && (
-                <div className="chapter-header">
-                  <h3>{group.title}</h3>
-                </div>
-              )}
-
               <ul className="problem-list">
                 {filteredProblems.map((problem) => {
                   const expanded = Boolean(expandedKeys[problem.key])
@@ -406,7 +370,7 @@ export function CarlRoadmap({
                           onClick={() => void handleToggleProblem(problem)}
                         >
                           <div className="problem-info">
-                            {trackMode === 'codetop' && problem.codetopRank && (
+                            {problem.codetopRank && (
                               <span className="rank-tag">#{problem.codetopRank}</span>
                             )}
                             <span
@@ -420,7 +384,7 @@ export function CarlRoadmap({
                             >
                               {problem.difficulty}
                             </span>
-                            {trackMode === 'codetop' && problem.codetopFreq && (
+                            {problem.codetopFreq && (
                               <span
                                 className={`freq-tag ${
                                   problem.frequency === '极高频'

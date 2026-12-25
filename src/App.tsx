@@ -644,7 +644,7 @@ function Dashboard({ session }: DashboardProps) {
       )}
 
       {activeTab === 'daily' && (
-        <main className="workspace-grid">
+        <main key="daily" className="workspace-grid view-enter">
           <LogEditor
             draft={draft}
             isExisting={Boolean(existingLogForDraft)}
@@ -672,7 +672,7 @@ function Dashboard({ session }: DashboardProps) {
       )}
 
       {activeTab === 'flash' && (
-        <main>
+        <main key="flash" className="view-enter">
           <FlashDrill
             activeDate={draft.log_date}
             progressMap={progressMap}
@@ -684,7 +684,7 @@ function Dashboard({ session }: DashboardProps) {
       )}
 
       {activeTab === 'carl' && (
-        <main>
+        <main key="carl" className="view-enter">
           <CarlRoadmap
             progressMap={progressMap}
             updatingKey={updatingProgressKey}
@@ -700,7 +700,7 @@ function Dashboard({ session }: DashboardProps) {
       )}
 
       {activeTab === 'bagu' && (
-        <main>
+        <main key="bagu" className="view-enter">
           <BaguChecklist
             draftTopicIds={draft.studied_topic_ids}
             progressMap={progressMap}
@@ -713,7 +713,7 @@ function Dashboard({ session }: DashboardProps) {
       )}
 
       {activeTab === 'projects' && (
-        <main>
+        <main key="projects" className="view-enter">
           <ProjectsPanel
             userId={session.user.id}
             activeDate={draft.log_date}

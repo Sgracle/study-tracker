@@ -1220,10 +1220,6 @@ export const PROBLEM_BANK: Record<string, AlgoProblem> = {
   ),
 }
 
-function pickProblems(ids: string[]): AlgoProblem[] {
-  return ids.map((id) => PROBLEM_BANK[id])
-}
-
 interface CodeTopEntrySpec {
   rank: number
   id: string
@@ -1372,64 +1368,7 @@ export const CODETOP_GROUPS: ProblemGroup[] = [
   },
 ]
 
-export const CARL_CHAPTERS: ProblemGroup[] = [
-  {
-    id: 'array',
-    title: '数组',
-    problems: pickProblems(['704', '27', '977', '209', '59']),
-  },
-  {
-    id: 'linked-list',
-    title: '链表',
-    problems: pickProblems(['203', '707', '206', '24', '19', '160', '142']),
-  },
-  {
-    id: 'hash-table',
-    title: '哈希表',
-    problems: pickProblems(['242', '349', '202', '1', '454', '15', '18']),
-  },
-  {
-    id: 'string',
-    title: '字符串',
-    problems: pickProblems(['344', '541', '151', '28', '459']),
-  },
-  {
-    id: 'stack-queue',
-    title: '栈与队列',
-    problems: pickProblems(['232', '225', '20', '1047', '150', '239', '347']),
-  },
-  {
-    id: 'binary-tree',
-    title: '二叉树',
-    problems: pickProblems(['144', '94', '102', '226', '101', '104', '111', '222', '110', '98', '236']),
-  },
-  {
-    id: 'backtracking',
-    title: '回溯',
-    problems: pickProblems(['77', '216', '17', '39', '40', '131', '78', '46', '51']),
-  },
-  {
-    id: 'greedy',
-    title: '贪心',
-    problems: pickProblems(['455', '376', '53', '122', '55', '45', '56']),
-  },
-  {
-    id: 'dp',
-    title: '动态规划',
-    problems: pickProblems(['70', '62', '343', '416', '322', '198', '121', '300', '1143', '72']),
-  },
-  {
-    id: 'monotonic-graph',
-    title: '单调栈与图',
-    problems: pickProblems(['739', '42', '84', '200', '695', '207']),
-  },
-]
-
 export const ALL_CODETOP_PROBLEMS: AlgoProblem[] = CODETOP_GROUPS.flatMap(
-  (group) => group.problems,
-)
-
-export const ALL_CARL_PROBLEMS: AlgoProblem[] = CARL_CHAPTERS.flatMap(
   (group) => group.problems,
 )
 

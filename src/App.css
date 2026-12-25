@@ -4066,3 +4066,406 @@
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   }
 }
+
+/* ============================================================================
+   Apple Minimalist Refinement, Fluid Motion & Native Mobile Polish
+   (Grounded in apple-design, mobile-native, and animate skills)
+   ============================================================================ */
+
+.card {
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.rank-tag,
+.freq-tag,
+.stats-summary-chip,
+.stat-value,
+.cloze-counter,
+.pop-progress-info {
+  font-variant-numeric: tabular-nums;
+}
+
+/* View & drawer fluid entrances — transform + opacity only, never scale(0) */
+.view-enter {
+  animation: viewFadeSlide 190ms var(--ease-out) both;
+}
+
+@keyframes viewFadeSlide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.problem-study-card .solution-drawer {
+  animation: drawerMaterialize 220ms var(--ease-drawer) both;
+  transform-origin: top center;
+}
+
+@keyframes drawerMaterialize {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.stats-expanded-wrap {
+  animation: drawerMaterialize 230ms var(--ease-drawer) both;
+  transform-origin: top center;
+}
+
+.statement-box,
+.guide-sections,
+.cloze-wrap,
+.viz-shell {
+  animation: tabContentFade 160ms var(--ease-out) both;
+}
+
+@keyframes tabContentFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Instant tactile press response (100-140ms ease-out on pointer-down) */
+.btn,
+.mini-btn,
+.pill,
+.seg-btn,
+.tab-btn,
+.search-icon-btn,
+.stats-toggle-bar,
+.today-flash-bar,
+.delta-btn,
+.pop-dock-btn,
+.pop-hud-btn,
+.mobile-nav-btn {
+  transition:
+    transform 110ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+.btn:active:not(:disabled),
+.mini-btn:active:not(:disabled),
+.pill:active,
+.seg-btn:active,
+.search-icon-btn:active,
+.delta-btn:active,
+.pop-dock-btn:active:not(:disabled),
+.pop-hud-btn:active {
+  transform: scale(0.96);
+}
+
+.stats-toggle-bar:active,
+.today-flash-bar:active {
+  transform: scale(0.985);
+}
+
+.mobile-nav-btn:active {
+  transform: scale(0.92);
+}
+
+.problem-status-dot:active:not(:disabled) {
+  transform: scale(0.86);
+}
+
+.problem-row-trigger:active {
+  background: var(--surface-subtle);
+}
+
+/* Single-row CodeTop pill header with pinned search button */
+.roadmap-pill-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.roadmap-pill-header .roadmap-pills {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.roadmap-pill-header .roadmap-pills::-webkit-scrollbar,
+.chapter-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.chapter-pills {
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.roadmap-pill-header .pill {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.82rem;
+  font-weight: 560;
+  background: var(--surface-subtle);
+  border: 1px solid transparent;
+}
+
+.roadmap-pill-header .pill-active {
+  background: var(--text);
+  color: var(--surface);
+  border-color: transparent;
+}
+
+.roadmap-pill-header .pill-today {
+  background: var(--primary-tint);
+  color: var(--primary);
+  border-color: transparent;
+}
+
+.roadmap-pill-header .pill-today-active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.roadmap-pill-header .pill-due {
+  background: rgba(255, 159, 10, 0.14);
+  color: #b25000;
+  border-color: transparent;
+}
+
+.roadmap-pill-header .pill-due-active {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.search-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid transparent;
+}
+
+.roadmap-search-input {
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid transparent;
+  animation: drawerMaterialize 180ms var(--ease-out) both;
+}
+
+.roadmap-search-input:focus {
+  background: var(--surface);
+  border-color: var(--primary);
+}
+
+/* Apple-clean problem cards */
+.problem-study-card {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition:
+    border-color 180ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+}
+
+.problem-card-open {
+  border-color: rgba(0, 113, 227, 0.35);
+  box-shadow: 0 8px 28px rgba(0, 113, 227, 0.08);
+}
+
+.problem-expand-cue {
+  color: var(--text-muted);
+  transition: transform 200ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.problem-card-open .problem-expand-cue {
+  color: var(--primary);
+}
+
+/* Sticky frosted glass top summary bar */
+.stats-collapsible {
+  position: sticky;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  z-index: 30;
+}
+
+.stats-toggle-bar {
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  border-radius: 16px;
+}
+
+/* Gate pointer-only hover animations so touch taps never stick */
+@media (hover: none) {
+  .problem-row-shell:hover,
+  .problem-row-trigger:hover,
+  .btn:hover,
+  .mini-btn:hover,
+  .pill:hover,
+  .today-flash-bar:hover,
+  .hm-cell:hover {
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .problem-study-card:hover {
+    border-color: rgba(0, 113, 227, 0.24);
+  }
+}
+
+/* iPhone / Mobile Apple Liquid Glass floating tab bar & edge-to-edge card polish */
+@media (max-width: 640px) {
+  .app-shell {
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px
+      calc(96px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
+  }
+
+  .card {
+    border-radius: 20px;
+    padding: 14px;
+  }
+
+  .roadmap-clean-card {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .problem-study-card {
+    border-radius: 14px;
+  }
+
+  .mobile-bottom-nav {
+    left: 14px;
+    right: 14px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    border-radius: 28px;
+    padding: 6px 8px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-float);
+    border-top: 1px solid var(--glass-border);
+  }
+
+  .mobile-bottom-nav-dark {
+    background: rgba(250, 248, 244, 0.82) !important;
+    border: 1px solid rgba(255, 255, 255, 0.72) !important;
+    box-shadow: 0 10px 34px rgba(45, 52, 54, 0.12) !important;
+  }
+
+  .mobile-nav-btn {
+    border-radius: 20px;
+    padding: 6px 2px;
+    gap: 2px;
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+
+  .mobile-nav-btn-active {
+    color: var(--primary);
+    background: var(--primary-tint);
+  }
+
+  .mobile-center-orb {
+    width: 42px;
+    height: 42px;
+    margin-top: -16px;
+    border-radius: 15px;
+    border: 2px solid var(--surface);
+    transition:
+      transform 180ms var(--ease-out),
+      box-shadow 180ms var(--ease-out),
+      background-color 180ms var(--ease-out);
+  }
+
+  .pop-card {
+    touch-action: pan-y;
+    transition:
+      transform 260ms var(--ease-drawer),
+      opacity 180ms var(--ease-out);
+  }
+
+  .pop-card-dragging {
+    transition: none;
+  }
+
+  .pop-card-ghost {
+    transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
+  }
+}
+
+@media (prefers-color-scheme: dark) and (max-width: 640px) {
+  .mobile-bottom-nav-dark {
+    background: rgba(30, 34, 41, 0.82) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  }
+}
+
+/* Reduced motion & reduced transparency accessibility (apple-design §14) */
+@media (prefers-reduced-motion: reduce) {
+  .view-enter,
+  .problem-study-card .solution-drawer,
+  .stats-expanded-wrap,
+  .statement-box,
+  .guide-sections,
+  .cloze-wrap,
+  .viz-shell,
+  .roadmap-search-input {
+    animation: reduceFade 140ms ease both;
+  }
+
+  @keyframes reduceFade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .btn:active,
+  .mini-btn:active,
+  .pill:active,
+  .mobile-nav-btn:active,
+  .problem-status-dot.dot-done {
+    animation: none;
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .stats-toggle-bar,
+  .mobile-bottom-nav,
+  .mobile-bottom-nav-dark {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--surface) !important;
+  }
+}

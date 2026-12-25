@@ -170,6 +170,11 @@ function buildBaguDeck(
 
 const SWIPE_THRESHOLD = 76
 
+/** Apple Designing Fluid Interfaces momentum projection (exponential decay) */
+function projectMomentum(velocityPxPerSec: number, decelRate = 0.992): number {
+  return ((velocityPxPerSec / 1000) * decelRate) / (1 - decelRate)
+}
+
 export function FlashDrill({
   activeDate,
   progressMap,
@@ -198,6 +203,9 @@ export function FlashDrill({
     pointerId: number
     startX: number
     startY: number
+    lastX: number
+    lastTime: number
+    velocityX: number
     axis: 'x' | 'y' | null
     moved: boolean
   }>({
@@ -205,6 +213,9 @@ export function FlashDrill({
     pointerId: -1,
     startX: 0,
     startY: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocityX: 0,
     axis: null,
     moved: false,
   })
@@ -338,6 +349,9 @@ export function FlashDrill({
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
+      lastX: event.clientX,
+      lastTime: performance.now(),
+      velocityX: 0,
       axis: null,
       moved: false,
     }
@@ -346,6 +360,14 @@ export function FlashDrill({
   function handlePointerMove(event: ReactPointerEvent<HTMLElement>) {
     const g = gestureRef.current
     if (!g.active || g.pointerId !== event.pointerId) return
+
+    const now = performance.now()
+    const dt = Math.max(1, now - g.lastTime)
+    const instantV = ((event.clientX - g.lastX) / dt) * 1000
+    // Exponential smoothing avoids pointer jitter spikes
+    g.velocityX = g.velocityX * 0.45 + instantV * 0.55
+    g.lastX = event.clientX
+    g.lastTime = now
 
     const dx = event.clientX - g.startX
     const dy = event.clientY - g.startY
@@ -376,6 +398,7 @@ export function FlashDrill({
 
     const wasHorizontal = g.axis === 'x'
     const wasTap = !g.moved && g.axis === null
+    const releaseVelocity = g.velocityX
 
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
@@ -385,9 +408,13 @@ export function FlashDrill({
     g.axis = null
 
     if (wasHorizontal) {
-      if (dragX >= SWIPE_THRESHOLD) {
+      const projected = dragX + projectMomentum(releaseVelocity)
+      if (dragX >= SWIPE_THRESHOLD || (dragX > 24 && projected >= SWIPE_THRESHOLD * 1.4)) {
         triggerSwipeExit('right')
-      } else if (dragX <= -SWIPE_THRESHOLD) {
+      } else if (
+        dragX <= -SWIPE_THRESHOLD ||
+        (dragX < -24 && projected <= -SWIPE_THRESHOLD * 1.4)
+      ) {
         triggerSwipeExit('left')
       } else {
         setIsDragging(false)
@@ -427,6 +454,9 @@ export function FlashDrill({
   const rightStampOpacity = Math.min(1, Math.max(0, (dragX - 18) / 85))
   const leftStampOpacity = Math.min(1, Math.max(0, (-dragX - 18) / 85))
   const rotationDeg = dragX * 0.045
+  const dragProgress = Math.min(1, Math.abs(dragX) / 140)
+  const ghostScale = 0.94 + dragProgress * 0.06
+  const ghostLift = (1 - dragProgress) * 8
 
   // Alternate soft Morandi card tints by module group for calm visual rhythm
   const isSageModule = Boolean(
@@ -623,7 +653,14 @@ export function FlashDrill({
           <>
             <div className="pop-deck-zone">
               {nextCard && (
-                <div className="pop-card-ghost" aria-hidden="true">
+                <div
+                  className="pop-card-ghost"
+                  aria-hidden="true"
+                  style={{
+                    transform: `translate3d(0, ${ghostLift}px, 0) scale(${ghostScale})`,
+                    opacity: 0.55 + dragProgress * 0.4,
+                  }}
+                >
                   <span className="pop-ghost-label">{nextCard.title}</span>
                 </div>
               )}
