@@ -975,7 +975,228 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .workspace-grid {
+  .workspace-grid,
+  .projects-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Internship Projects Workspace */
+.projects-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.projects-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.template-create-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.template-create-btn {
+  text-align: left;
+  border: 1px dashed var(--border);
+  background: var(--surface-subtle);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.template-create-btn strong {
+  font-size: 0.85rem;
+  color: var(--primary);
+}
+
+.template-create-btn span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.template-create-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.project-list-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.project-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.project-nav-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.project-nav-item:hover {
+  border-color: var(--primary);
+}
+
+.project-nav-item-active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(31, 94, 255, 0.12);
+}
+
+.project-nav-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.project-nav-name {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.stage-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.stage-planning {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.stage-building {
+  background: rgba(31, 94, 255, 0.12);
+  color: var(--primary);
+}
+
+.stage-polishing {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+.stage-ready {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.project-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.select-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.milestone-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.milestone-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.milestone-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.milestone-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  flex: 1;
+}
+
+.milestone-check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.milestone-done {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.milestone-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .projects-layout {
     grid-template-columns: 1fr;
   }
 }

@@ -5,6 +5,7 @@ import { CarlRoadmap } from './components/CarlRoadmap'
 import { HistoryList } from './components/HistoryList'
 import { LogEditor } from './components/LogEditor'
 import { LoginForm } from './components/LoginForm'
+import { ProjectsPanel } from './components/ProjectsPanel'
 import { StatsBar } from './components/StatsBar'
 import type { AlgoProblem, BaguTopic } from './data/curriculum'
 import { supabase } from './lib/supabase'
@@ -19,7 +20,7 @@ import type {
 import { formatSupabaseError, getLocalDateString } from './types/dailyLog'
 import './App.css'
 
-type ActiveTab = 'daily' | 'carl' | 'bagu'
+type ActiveTab = 'daily' | 'carl' | 'bagu' | 'projects'
 
 function createEmptyDraft(date: string): DailyLogDraft {
   return {
@@ -347,6 +348,23 @@ function Dashboard({ session }: DashboardProps) {
     }))
   }
 
+  function handleLogProjectToDaily(
+    projectName: string,
+    stageLabel: string,
+    note: string,
+  ) {
+    setDraft((prev) => {
+      const line = `- [实习项目·${projectName}]（${stageLabel}）${note}`
+      const nextContent = prev.study_content.trim()
+        ? `${prev.study_content.trim()}\n${line}`
+        : line
+      return {
+        ...prev,
+        study_content: nextContent,
+      }
+    })
+  }
+
   function handleSelectHistory(log: DailyLog) {
     setStatusMessage(null)
     setDraft(logToDraft(log))
@@ -397,6 +415,13 @@ function Dashboard({ session }: DashboardProps) {
           onClick={() => setActiveTab('bagu')}
         >
           Java 后端八股清单
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${activeTab === 'projects' ? 'tab-btn-active' : ''}`}
+          onClick={() => setActiveTab('projects')}
+        >
+          实习项目跟进 / 面试复盘
         </button>
       </nav>
 
@@ -486,6 +511,16 @@ function Dashboard({ session }: DashboardProps) {
             updatingKey={updatingProgressKey}
             onUpdateStatus={(key, next) => updateItemProgress(key, 'bagu', next)}
             onAddTopicToDraft={handleAddBaguToDraft}
+          />
+        </main>
+      )}
+
+      {activeTab === 'projects' && (
+        <main>
+          <ProjectsPanel
+            userId={session.user.id}
+            activeDate={draft.log_date}
+            onLogProjectToDaily={handleLogProjectToDaily}
           />
         </main>
       )}
