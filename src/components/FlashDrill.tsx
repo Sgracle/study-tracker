@@ -7,6 +7,11 @@ import type {
   ProgressMap,
   ProgressStatus,
 } from '../types/dailyLog'
+import {
+  getUpdatedTimestamp,
+  isExpiredDone,
+  isProgressDue,
+} from '../utils/spacedReview'
 
 interface FlashDrillProps {
   activeDate: string
@@ -40,6 +45,7 @@ interface BaguDrillCard {
   prompts: string
   explanation: string[]
   isRequeue?: boolean
+  isExpiredReview?: boolean
   topic: BaguTopic
 }
 
@@ -51,7 +57,7 @@ const POOL_LABELS: Record<BaguPoolMode, string> = {
   'spring-dp': 'Spring / 设计模式',
   'mq-dist': '消息队列 / 分布式',
   'net-os': '计网 / 操作系统',
-  'review-only': '错题待重练',
+  'review-only': '到期复习',
 }
 
 const POOL_MODULE_IDS: Record<Exclude<BaguPoolMode, 'all' | 'review-only'>, string[]> = {
@@ -92,11 +98,24 @@ function buildBaguDeck(
   unmasteredFirst: boolean,
   progressMap: ProgressMap,
 ): BaguDrillCard[] {
+  const nowMs = Date.now()
   let source: BaguDrillCard[]
   if (pool === 'all') {
     source = ALL_BAGU_CARDS
   } else if (pool === 'review-only') {
-    source = ALL_BAGU_CARDS.filter((c) => progressMap[c.key] === 'review')
+    source = ALL_BAGU_CARDS.filter((c) =>
+      isProgressDue(progressMap[c.key], 'bagu', nowMs),
+    )
+      .sort(
+        (a, b) =>
+          getUpdatedTimestamp(progressMap[a.key]) -
+          getUpdatedTimestamp(progressMap[b.key]),
+      )
+      .map((c) => ({
+        ...c,
+        isExpiredReview: isExpiredDone(progressMap[c.key], 'bagu', nowMs),
+      }))
+    return source.slice(0, roundSize)
   } else {
     const allowed = new Set(POOL_MODULE_IDS[pool])
     source = ALL_BAGU_CARDS.filter((c) => allowed.has(c.moduleId))
@@ -104,15 +123,40 @@ function buildBaguDeck(
 
   if (source.length === 0) return []
 
-  if (!unmasteredFirst || pool === 'review-only') {
+  if (!unmasteredFirst) {
     return shuffle(source).slice(0, roundSize)
   }
 
-  const reviewCards = shuffle(source.filter((c) => progressMap[c.key] === 'review'))
+  const reviewCards = source
+    .filter((c) => progressMap[c.key]?.status === 'review')
+    .sort(
+      (a, b) =>
+        getUpdatedTimestamp(progressMap[a.key]) -
+        getUpdatedTimestamp(progressMap[b.key]),
+    )
+  const expiredDoneCards = source
+    .filter((c) => isExpiredDone(progressMap[c.key], 'bagu', nowMs))
+    .sort(
+      (a, b) =>
+        getUpdatedTimestamp(progressMap[a.key]) -
+        getUpdatedTimestamp(progressMap[b.key]),
+    )
+    .map((c) => ({ ...c, isExpiredReview: true }))
   const todoCards = shuffle(source.filter((c) => !progressMap[c.key]))
-  const doneCards = shuffle(source.filter((c) => progressMap[c.key] === 'done'))
+  const freshDoneCards = shuffle(
+    source.filter(
+      (c) =>
+        progressMap[c.key]?.status === 'done' &&
+        !isExpiredDone(progressMap[c.key], 'bagu', nowMs),
+    ),
+  )
 
-  return [...reviewCards, ...todoCards, ...doneCards].slice(0, roundSize)
+  return [
+    ...reviewCards,
+    ...expiredDoneCards,
+    ...todoCards,
+    ...freshDoneCards,
+  ].slice(0, roundSize)
 }
 
 const SWIPE_THRESHOLD = 76
@@ -598,6 +642,9 @@ export function FlashDrill({
                     )}
                     {currentCard.isRequeue && (
                       <span className="pop-chip pop-chip-pink">重测</span>
+                    )}
+                    {!currentCard.isRequeue && currentCard.isExpiredReview && (
+                      <span className="pop-chip pop-chip-pink">到期复测</span>
                     )}
                   </div>
                 </div>

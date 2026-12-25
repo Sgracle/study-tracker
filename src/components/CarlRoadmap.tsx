@@ -7,16 +7,37 @@ import { loadSolutionDetail } from '../data/solutions'
 import type { SolutionDetail } from '../data/solutions'
 import { loadProblemStatement } from '../data/statements'
 import type { ProblemStatement } from '../data/statements'
+import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
+import {
+  formatRelativeAge,
+  getUpdatedTimestamp,
+  isExpiredDone,
+  isProgressDue,
+} from '../utils/spacedReview'
 import { AlgoVisualizer } from './AlgoVisualizer'
+
+interface CarlRoadmapProps {
+  progressMap: ProgressMap
+  updatingKey: string | null
+  onUpdateProblemStatus: (
+    problem: AlgoProblem,
+    nextStatus: ProgressStatus | null,
+  ) => Promise<void>
+}
 
 type TrackMode = 'codetop' | 'carl'
 type DetailTab = 'statement' | 'anim' | 'guide' | 'code'
 
-export function CarlRoadmap() {
+export function CarlRoadmap({
+  progressMap,
+  updatingKey,
+  onUpdateProblemStatus,
+}: CarlRoadmapProps) {
   const [trackMode, setTrackMode] = useState<TrackMode>('codetop')
   const [selectedGroup, setSelectedGroup] = useState<string>('all')
   const [searchOpen, setSearchOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
+  const [nowMs] = useState(() => Date.now())
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({})
   const [detailTabs, setDetailTabs] = useState<Record<string, DetailTab>>({})
@@ -27,11 +48,37 @@ export function CarlRoadmap() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   const groups = trackMode === 'codetop' ? CODETOP_GROUPS : CARL_CHAPTERS
-  const normalizedKeyword = keyword.trim().toLowerCase()
+  const allTrackProblems = groups.flatMap((g) => g.problems)
+  const dueProblems = allTrackProblems
+    .filter((p) => isProgressDue(progressMap[p.key], 'carl', nowMs))
+    .sort(
+      (a, b) =>
+        getUpdatedTimestamp(progressMap[a.key]) -
+        getUpdatedTimestamp(progressMap[b.key]),
+    )
 
-  const visibleGroups = groups.filter(
-    (group) => selectedGroup === 'all' || group.id === selectedGroup,
-  )
+  const normalizedKeyword = keyword.trim().toLowerCase()
+  const activeGroupKey =
+    selectedGroup === 'due' && dueProblems.length === 0 ? 'all' : selectedGroup
+
+  const visibleGroups =
+    activeGroupKey === 'due'
+      ? [{ id: 'due', title: '待复习', problems: dueProblems }]
+      : groups.filter(
+          (group) => activeGroupKey === 'all' || group.id === activeGroupKey,
+        )
+
+  function cycleProblemStatus(problem: AlgoProblem) {
+    const entry = progressMap[problem.key]
+    const expired = isExpiredDone(entry, 'carl', nowMs)
+    if (!entry || expired) {
+      void onUpdateProblemStatus(problem, 'done')
+    } else if (entry.status === 'done') {
+      void onUpdateProblemStatus(problem, 'review')
+    } else {
+      void onUpdateProblemStatus(problem, null)
+    }
+  }
 
   function handleTrackSwitch(nextTrack: TrackMode) {
     setTrackMode(nextTrack)
@@ -86,7 +133,7 @@ export function CarlRoadmap() {
   }
 
   const showGroupHeading =
-    trackMode === 'carl' && selectedGroup === 'all' && !normalizedKeyword
+    trackMode === 'carl' && activeGroupKey === 'all' && !normalizedKeyword
 
   return (
     <section className="card curriculum-card roadmap-clean-card">
@@ -149,9 +196,18 @@ export function CarlRoadmap() {
       )}
 
       <div className="chapter-pills roadmap-pills" role="tablist" aria-label="范围筛选">
+        {dueProblems.length > 0 && (
+          <button
+            type="button"
+            className={`pill pill-due ${activeGroupKey === 'due' ? 'pill-due-active' : ''}`}
+            onClick={() => setSelectedGroup('due')}
+          >
+            待复习 {dueProblems.length}
+          </button>
+        )}
         <button
           type="button"
-          className={`pill ${selectedGroup === 'all' ? 'pill-active' : ''}`}
+          className={`pill ${activeGroupKey === 'all' ? 'pill-active' : ''}`}
           onClick={() => setSelectedGroup('all')}
         >
           全部
@@ -160,7 +216,7 @@ export function CarlRoadmap() {
           <button
             key={group.id}
             type="button"
-            className={`pill ${selectedGroup === group.id ? 'pill-active' : ''}`}
+            className={`pill ${activeGroupKey === group.id ? 'pill-active' : ''}`}
             onClick={() => setSelectedGroup(group.id)}
           >
             {group.title}
@@ -197,6 +253,11 @@ export function CarlRoadmap() {
                   const detail = solutions[problem.lcNumber]
                   const anim = animations[problem.lcNumber]
                   const isLoading = Boolean(loadingKeys[problem.lcNumber])
+                  const entry = progressMap[problem.key]
+                  const status = entry?.status ?? null
+                  const expired = isExpiredDone(entry, 'carl', nowMs)
+                  const due = isProgressDue(entry, 'carl', nowMs)
+                  const busy = updatingKey === problem.key
 
                   const displayTitle =
                     problem.lcNumber === 'offer22'
@@ -208,47 +269,95 @@ export function CarlRoadmap() {
                       key={problem.key}
                       className={`problem-card problem-study-card ${
                         expanded ? 'problem-card-open' : ''
+                      } ${
+                        status === 'done' && !expired
+                          ? 'problem-study-done'
+                          : due
+                            ? 'problem-study-due'
+                            : ''
                       }`}
                     >
-                      <button
-                        type="button"
-                        className="problem-row-trigger"
-                        aria-expanded={expanded}
-                        onClick={() => void handleToggleProblem(problem)}
-                      >
-                        <div className="problem-info">
-                          {trackMode === 'codetop' && problem.codetopRank && (
-                            <span className="rank-tag">#{problem.codetopRank}</span>
-                          )}
-                          <span
-                            className={`diff-tag ${
-                              problem.difficulty === '简单'
-                                ? 'diff-easy'
-                                : problem.difficulty === '中等'
-                                  ? 'diff-medium'
-                                  : 'diff-hard'
-                            }`}
-                          >
-                            {problem.difficulty}
-                          </span>
-                          {trackMode === 'codetop' && problem.codetopFreq && (
+                      <div className="problem-row-shell">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className={`problem-status-dot ${
+                            expired
+                              ? 'dot-due'
+                              : status === 'done'
+                                ? 'dot-done'
+                                : status === 'review'
+                                  ? 'dot-review'
+                                  : ''
+                          }`}
+                          aria-label={
+                            expired
+                              ? `复测确认 ${displayTitle}`
+                              : status === 'done'
+                                ? `已掌握 ${displayTitle}`
+                                : status === 'review'
+                                  ? `待复盘 ${displayTitle}`
+                                  : `标记已掌握 ${displayTitle}`
+                          }
+                          title={
+                            expired
+                              ? '到期复测（点击刷新掌握）'
+                              : status === 'done'
+                                ? '已掌握（点击切为待复盘）'
+                                : status === 'review'
+                                  ? '待复盘（点击清除状态）'
+                                  : '标记已掌握（自动记入今日打卡）'
+                          }
+                          onClick={() => cycleProblemStatus(problem)}
+                        >
+                          {status === 'done' && !expired ? '✓' : due ? '↻' : ''}
+                        </button>
+
+                        <button
+                          type="button"
+                          className="problem-row-trigger"
+                          aria-expanded={expanded}
+                          onClick={() => void handleToggleProblem(problem)}
+                        >
+                          <div className="problem-info">
+                            {trackMode === 'codetop' && problem.codetopRank && (
+                              <span className="rank-tag">#{problem.codetopRank}</span>
+                            )}
                             <span
-                              className={`freq-tag ${
-                                problem.frequency === '极高频'
-                                  ? 'freq-hot'
-                                  : 'freq-normal'
+                              className={`diff-tag ${
+                                problem.difficulty === '简单'
+                                  ? 'diff-easy'
+                                  : problem.difficulty === '中等'
+                                    ? 'diff-medium'
+                                    : 'diff-hard'
                               }`}
                             >
-                              ×{problem.codetopFreq}
+                              {problem.difficulty}
                             </span>
-                          )}
-                          <span className="problem-title-text">{displayTitle}</span>
-                        </div>
+                            {trackMode === 'codetop' && problem.codetopFreq && (
+                              <span
+                                className={`freq-tag ${
+                                  problem.frequency === '极高频'
+                                    ? 'freq-hot'
+                                    : 'freq-normal'
+                                }`}
+                              >
+                                ×{problem.codetopFreq}
+                              </span>
+                            )}
+                            {due && entry && (
+                              <span className="problem-age-tag">
+                                {formatRelativeAge(entry.updatedAt, nowMs)}
+                              </span>
+                            )}
+                            <span className="problem-title-text">{displayTitle}</span>
+                          </div>
 
-                        <span className="problem-expand-cue" aria-hidden="true">
-                          {expanded ? '▴' : '▾'}
-                        </span>
-                      </button>
+                          <span className="problem-expand-cue" aria-hidden="true">
+                            {expanded ? '▴' : '▾'}
+                          </span>
+                        </button>
+                      </div>
 
                       {expanded && (
                         <div className="solution-drawer">
@@ -321,6 +430,42 @@ export function CarlRoadmap() {
                             </div>
 
                             <div className="drawer-util-actions">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                className={`mini-btn ${
+                                  status === 'done' && !expired
+                                    ? 'mini-btn-done'
+                                    : ''
+                                }`}
+                                onClick={() =>
+                                  void onUpdateProblemStatus(
+                                    problem,
+                                    status === 'done' && !expired ? null : 'done',
+                                  )
+                                }
+                              >
+                                {expired
+                                  ? '✓ 复测已会'
+                                  : status === 'done'
+                                    ? '✓ 已会'
+                                    : '已会'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                className={`mini-btn ${
+                                  status === 'review' ? 'mini-btn-review' : ''
+                                }`}
+                                onClick={() =>
+                                  void onUpdateProblemStatus(
+                                    problem,
+                                    status === 'review' ? null : 'review',
+                                  )
+                                }
+                              >
+                                {status === 'review' ? '↻ 待复' : '待复'}
+                              </button>
                               {activeDetailTab === 'code' && detail && (
                                 <button
                                   type="button"

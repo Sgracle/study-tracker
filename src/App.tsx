@@ -8,7 +8,7 @@ import { LogEditor } from './components/LogEditor'
 import { LoginForm } from './components/LoginForm'
 import { ProjectsPanel } from './components/ProjectsPanel'
 import { StatsBar } from './components/StatsBar'
-import type { BaguTopic } from './data/curriculum'
+import type { AlgoProblem, BaguTopic } from './data/curriculum'
 import { supabase } from './lib/supabase'
 import type {
   DailyLog,
@@ -61,7 +61,7 @@ interface DashboardProps {
 }
 
 function Dashboard({ session }: DashboardProps) {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('daily')
+  const [activeTab, setActiveTab] = useState<ActiveTab>('carl')
   const [logs, setLogs] = useState<DailyLog[]>([])
   const [progressMap, setProgressMap] = useState<ProgressMap>({})
   const [loadingLogs, setLoadingLogs] = useState(true)
@@ -120,7 +120,10 @@ function Dashboard({ session }: DashboardProps) {
       } else {
         const nextMap: ProgressMap = {}
         for (const row of (progressRes.data ?? []) as ItemProgressRow[]) {
-          nextMap[row.item_key] = row.status
+          nextMap[row.item_key] = {
+            status: row.status,
+            updatedAt: row.updated_at,
+          }
         }
         setProgressMap(nextMap)
       }
@@ -262,12 +265,14 @@ function Dashboard({ session }: DashboardProps) {
       return
     }
 
+    const nowIso = new Date().toISOString()
     const { error } = await supabase.from('item_progress').upsert(
       {
         user_id: session.user.id,
         item_key: itemKey,
         category,
         status: nextStatus,
+        updated_at: nowIso,
       },
       { onConflict: 'user_id,item_key' },
     )
@@ -281,8 +286,41 @@ function Dashboard({ session }: DashboardProps) {
       return
     }
 
-    setProgressMap((prev) => ({ ...prev, [itemKey]: nextStatus }))
+    setProgressMap((prev) => ({
+      ...prev,
+      [itemKey]: { status: nextStatus, updatedAt: nowIso },
+    }))
     setUpdatingProgressKey(null)
+  }
+
+  async function handleProblemStatusChange(
+    problem: AlgoProblem,
+    nextStatus: ProgressStatus | null,
+  ) {
+    await updateItemProgress(problem.key, 'carl', nextStatus)
+
+    if (nextStatus === 'done') {
+      setDraft((prev) => {
+        if (prev.solved_problem_ids.includes(problem.key)) {
+          return prev
+        }
+        const label =
+          problem.lcNumber === 'offer22'
+            ? problem.title
+            : `LC ${problem.lcNumber}. ${problem.title}`
+        const line = `- [算法] ${label}`
+        const nextContent = prev.study_content.trim()
+          ? `${prev.study_content.trim()}\n${line}`
+          : line
+
+        return {
+          ...prev,
+          problems_solved: prev.problems_solved + 1,
+          solved_problem_ids: [...prev.solved_problem_ids, problem.key],
+          study_content: nextContent,
+        }
+      })
+    }
   }
 
   async function handleAddBaguToDraft(moduleTitle: string, topic: BaguTopic) {
@@ -389,7 +427,7 @@ function Dashboard({ session }: DashboardProps) {
     <div className={`app-shell ${isFlashMode ? 'app-shell-flash' : ''}`}>
       {!isFlashMode && (
         <>
-          <header className="topbar">
+          <header className="topbar desktop-only-topbar">
             <h1>实习备考</h1>
             <div className="topbar-right">
               <span className="user-email">{session.user.email}</span>
@@ -403,7 +441,12 @@ function Dashboard({ session }: DashboardProps) {
             </div>
           </header>
 
-          <StatsBar logs={logs} progressMap={progressMap} />
+          <StatsBar
+            logs={logs}
+            progressMap={progressMap}
+            userEmail={session.user.email ?? ''}
+            onSignOut={handleSignOut}
+          />
         </>
       )}
 
@@ -524,7 +567,11 @@ function Dashboard({ session }: DashboardProps) {
 
       {activeTab === 'carl' && (
         <main>
-          <CarlRoadmap />
+          <CarlRoadmap
+            progressMap={progressMap}
+            updatingKey={updatingProgressKey}
+            onUpdateProblemStatus={handleProblemStatusChange}
+          />
         </main>
       )}
 

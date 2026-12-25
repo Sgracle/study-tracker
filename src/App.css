@@ -3343,20 +3343,20 @@
 }
 
 .problem-row-trigger {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
-  padding: 13px 14px;
+  padding: 13px 14px 13px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease;
 }
 
-.problem-row-trigger:hover {
+.problem-row-shell:hover {
   background: var(--surface-subtle);
 }
 
@@ -3526,7 +3526,112 @@
   gap: 10px;
 }
 
+.stats-summary-due {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.stats-expanded-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobile-account-bar {
+  display: none;
+}
+
+.pill-due {
+  border-color: #f59e0b;
+  color: #b45309;
+  background: #fffbeb;
+}
+
+.pill-due-active {
+  background: #d97706;
+  border-color: #d97706;
+  color: #ffffff;
+}
+
+.problem-row-shell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.problem-status-dot {
+  width: 22px;
+  height: 22px;
+  margin-left: 12px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: transparent;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.problem-status-dot:hover {
+  border-color: var(--primary);
+}
+
+.problem-status-dot.dot-done {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+.problem-status-dot.dot-review,
+.problem-status-dot.dot-due {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #b45309;
+}
+
+.problem-study-done {
+  border-color: #d1fae5;
+}
+
+.problem-study-due {
+  border-color: #fde68a;
+}
+
+.problem-age-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  flex-shrink: 0;
+}
+
 @media (max-width: 640px) {
+  .desktop-only-topbar {
+    display: none;
+  }
+
+  .mobile-account-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .problem-status-dot {
+    margin-left: 10px;
+  }
+
   .roadmap-top-bar .track-switcher {
     max-width: none;
   }
@@ -3543,7 +3648,7 @@
   }
 
   .problem-row-trigger {
-    padding: 12px 11px;
+    padding: 12px 11px 12px 9px;
   }
 
   .problem-title-text {

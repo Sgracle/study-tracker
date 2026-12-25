@@ -31,7 +31,12 @@ export interface ItemProgressRow {
   updated_at: string
 }
 
-export type ProgressMap = Record<string, ProgressStatus>
+export interface ProgressEntry {
+  status: ProgressStatus
+  updatedAt: string
+}
+
+export type ProgressMap = Record<string, ProgressEntry>
 
 export function getLocalDateString(date: Date = new Date()): string {
   const year = date.getFullYear()

@@ -71,7 +71,7 @@ export function BaguChecklist({
           </button>
           {JAVA_BAGU_MODULES.map((mod) => {
             const mastered = mod.topics.filter(
-              (t) => progressMap[t.key] === 'done',
+              (t) => progressMap[t.key]?.status === 'done',
             ).length
             return (
               <button
@@ -112,7 +112,7 @@ export function BaguChecklist({
       <div className="chapter-groups">
         {visibleModules.map((mod) => {
           const filteredTopics = mod.topics.filter((topic) => {
-            const status = progressMap[topic.key] ?? null
+            const status = progressMap[topic.key]?.status ?? null
             if (statusFilter === 'todo' && status !== null) return false
             if (statusFilter === 'done' && status !== 'done') return false
             if (statusFilter === 'review' && status !== 'review') return false
@@ -122,7 +122,7 @@ export function BaguChecklist({
           if (filteredTopics.length === 0) return null
 
           const masteredInMod = mod.topics.filter(
-            (t) => progressMap[t.key] === 'done',
+            (t) => progressMap[t.key]?.status === 'done',
           ).length
 
           return (
@@ -136,7 +136,7 @@ export function BaguChecklist({
 
               <ul className="bagu-list">
                 {filteredTopics.map((topic) => {
-                  const status = progressMap[topic.key] ?? null
+                  const status = progressMap[topic.key]?.status ?? null
                   const inDraft = draftTopicIds.includes(topic.key)
                   const busy = updatingKey === topic.key
                   const expanded = isExpanded(topic.key)
