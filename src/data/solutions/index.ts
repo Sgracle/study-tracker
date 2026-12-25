@@ -10,6 +10,7 @@ type ChunkId =
   | 'dp'
   | 'stringStack'
   | 'backtrackGraph'
+  | 'codetopExtra'
 
 const CHUNK_PROBLEM_IDS: Record<ChunkId, string[]> = {
   linkedList: [
@@ -36,6 +37,11 @@ const CHUNK_PROBLEM_IDS: Record<ChunkId, string[]> = {
   backtrackGraph: [
     '200', '46', '78', '22', '39', '93', '207', '77', '216', '17',
     '40', '131', '51', '455', '376', '55', '45', '739', '84', '695',
+  ],
+  codetopExtra: [
+    '82', '165', '32', '148', '31', '43', '8', '2', '41', 'offer22',
+    '129', '128', '470', '64', '152', '221', '234', '560', '179', '14',
+    '48', '240', '662', '113', '139', '718', '227', '83', '283', '169',
   ],
 }
 
@@ -74,6 +80,9 @@ function loadChunk(chunkId: ChunkId): Promise<SolutionRecord> {
       break
     case 'backtrackGraph':
       loader = import('./backtrackGraph').then((m) => m.BACKTRACK_GRAPH_SOLUTIONS)
+      break
+    case 'codetopExtra':
+      loader = import('./codetopExtra').then((m) => m.CODETOP_EXTRA_SOLUTIONS)
       break
   }
 

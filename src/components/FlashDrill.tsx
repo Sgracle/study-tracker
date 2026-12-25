@@ -1,21 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import {
-  ALL_CODETOP_PROBLEMS,
-  CODETOP_GROUPS,
-  JAVA_BAGU_MODULES,
-} from '../data/curriculum'
-import type { AlgoProblem, BaguTopic } from '../data/curriculum'
-import { loadProblemAnimation } from '../data/animations'
-import type { ProblemAnimation } from '../data/animations'
-import { loadSolutionDetail } from '../data/solutions'
-import type { SolutionDetail } from '../data/solutions'
+import { JAVA_BAGU_MODULES } from '../data/curriculum'
+import type { BaguTopic } from '../data/curriculum'
 import type {
   ProgressCategory,
   ProgressMap,
   ProgressStatus,
 } from '../types/dailyLog'
-import { AlgoVisualizer } from './AlgoVisualizer'
 
 interface FlashDrillProps {
   activeDate: string
@@ -26,63 +17,63 @@ interface FlashDrillProps {
     category: ProgressCategory,
     nextStatus: ProgressStatus | null,
   ) => Promise<void>
-  onRecordRoundToDaily: (slashedAlgos: AlgoProblem[], slashedBagus: BaguTopic[]) => void
+  onRecordRoundToDaily: (slashedBagus: BaguTopic[]) => void
 }
 
-type PoolMode = 'mixed' | 'codetop-hot' | 'codetop-all' | 'bagu-all' | 'review-only'
+type BaguPoolMode =
+  | 'all'
+  | 'java-base'
+  | 'juc-jvm'
+  | 'db-cache'
+  | 'spring-dp'
+  | 'mq-dist'
+  | 'net-os'
+  | 'review-only'
 
-interface DrillCard {
+interface BaguDrillCard {
   uid: string
-  kind: 'algo' | 'bagu'
   key: string
-  category: ProgressCategory
+  moduleId: string
+  moduleTitle: string
   title: string
-  groupTitle: string
-  badgePrimary: string
-  badgeSecondary?: string
+  source?: string
+  prompts: string
+  explanation: string[]
   isRequeue?: boolean
-  algo?: AlgoProblem
-  bagu?: BaguTopic
+  topic: BaguTopic
 }
 
-const POOL_LABELS: Record<PoolMode, string> = {
-  mixed: '全部混合',
-  'codetop-hot': 'CodeTop 极高频',
-  'codetop-all': 'CodeTop 全部',
-  'bagu-all': 'Java 八股',
-  'review-only': '错题重练',
+const POOL_LABELS: Record<BaguPoolMode, string> = {
+  all: '全部八股',
+  'java-base': 'Java 基础/集合',
+  'juc-jvm': '并发 / JVM',
+  'db-cache': 'MySQL / Redis',
+  'spring-dp': 'Spring / 设计模式',
+  'mq-dist': '消息队列 / 分布式',
+  'net-os': '计网 / 操作系统',
+  'review-only': '错题待重练',
 }
 
-const GROUP_BY_ALGO_KEY: Record<string, string> = {}
-for (const group of CODETOP_GROUPS) {
-  for (const problem of group.problems) {
-    GROUP_BY_ALGO_KEY[problem.key] = group.title
-  }
+const POOL_MODULE_IDS: Record<Exclude<BaguPoolMode, 'all' | 'review-only'>, string[]> = {
+  'java-base': ['java-core'],
+  'juc-jvm': ['java-juc', 'jvm'],
+  'db-cache': ['mysql', 'redis'],
+  'spring-dp': ['spring', 'design-patterns'],
+  'mq-dist': ['mq', 'distributed'],
+  'net-os': ['network-os'],
 }
 
-const ALL_ALGO_CARDS: DrillCard[] = ALL_CODETOP_PROBLEMS.map((problem) => ({
-  uid: problem.key,
-  kind: 'algo',
-  key: problem.key,
-  category: 'carl',
-  title: `LC ${problem.lcNumber}. ${problem.title}`,
-  groupTitle: GROUP_BY_ALGO_KEY[problem.key] ?? 'CodeTop 高频',
-  badgePrimary:
-    problem.frequency === '极高频' ? 'CodeTop · 极高频' : 'CodeTop · 高频',
-  badgeSecondary: problem.difficulty,
-  algo: problem,
-}))
-
-const ALL_BAGU_CARDS: DrillCard[] = JAVA_BAGU_MODULES.flatMap((mod) =>
+const ALL_BAGU_CARDS: BaguDrillCard[] = JAVA_BAGU_MODULES.flatMap((mod) =>
   mod.topics.map((topic) => ({
     uid: topic.key,
-    kind: 'bagu',
     key: topic.key,
-    category: 'bagu',
+    moduleId: mod.id,
+    moduleTitle: mod.title,
     title: topic.title,
-    groupTitle: mod.title,
-    badgePrimary: `Java 八股 · ${mod.title}`,
-    bagu: topic,
+    source: topic.source,
+    prompts: topic.prompts,
+    explanation: topic.explanation,
+    topic,
   })),
 )
 
@@ -95,32 +86,20 @@ function shuffle<T>(items: T[]): T[] {
   return arr
 }
 
-function buildRoundDeck(
-  pool: PoolMode,
+function buildBaguDeck(
+  pool: BaguPoolMode,
   roundSize: number,
   unmasteredFirst: boolean,
   progressMap: ProgressMap,
-): DrillCard[] {
-  let source: DrillCard[]
-  switch (pool) {
-    case 'codetop-hot':
-      source = ALL_ALGO_CARDS.filter((c) => c.algo?.frequency === '极高频')
-      break
-    case 'codetop-all':
-      source = ALL_ALGO_CARDS
-      break
-    case 'bagu-all':
-      source = ALL_BAGU_CARDS
-      break
-    case 'review-only':
-      source = [...ALL_ALGO_CARDS, ...ALL_BAGU_CARDS].filter(
-        (c) => progressMap[c.key] === 'review',
-      )
-      break
-    case 'mixed':
-    default:
-      source = [...ALL_ALGO_CARDS, ...ALL_BAGU_CARDS]
-      break
+): BaguDrillCard[] {
+  let source: BaguDrillCard[]
+  if (pool === 'all') {
+    source = ALL_BAGU_CARDS
+  } else if (pool === 'review-only') {
+    source = ALL_BAGU_CARDS.filter((c) => progressMap[c.key] === 'review')
+  } else {
+    const allowed = new Set(POOL_MODULE_IDS[pool])
+    source = ALL_BAGU_CARDS.filter((c) => allowed.has(c.moduleId))
   }
 
   if (source.length === 0) return []
@@ -136,7 +115,7 @@ function buildRoundDeck(
   return [...reviewCards, ...todoCards, ...doneCards].slice(0, roundSize)
 }
 
-const SWIPE_THRESHOLD = 78
+const SWIPE_THRESHOLD = 76
 
 export function FlashDrill({
   activeDate,
@@ -145,23 +124,17 @@ export function FlashDrill({
   onUpdateStatus,
   onRecordRoundToDaily,
 }: FlashDrillProps) {
-  const [pool, setPool] = useState<PoolMode>('mixed')
+  const [pool, setPool] = useState<BaguPoolMode>('all')
   const [roundSize, setRoundSize] = useState<number>(15)
   const [unmasteredFirst, setUnmasteredFirst] = useState<boolean>(true)
   const [showSettings, setShowSettings] = useState<boolean>(false)
 
-  const [deck, setDeck] = useState<DrillCard[]>(() =>
-    buildRoundDeck('mixed', 15, true, progressMap),
+  const [deck, setDeck] = useState<BaguDrillCard[]>(() =>
+    buildBaguDeck('all', 15, true, progressMap),
   )
   const [cursor, setCursor] = useState<number>(0)
   const [revealed, setRevealed] = useState<boolean>(false)
-  const [showJavaCode, setShowJavaCode] = useState<boolean>(false)
-  const [showAnim, setShowAnim] = useState<boolean>(true)
-  const [solutionCache, setSolutionCache] = useState<Record<string, SolutionDetail>>({})
-  const [animCache, setAnimCache] = useState<Record<string, ProblemAnimation>>({})
-  const [copiedCode, setCopiedCode] = useState<boolean>(false)
 
-  // Swipe physics state
   const [dragX, setDragX] = useState<number>(0)
   const [isDragging, setIsDragging] = useState<boolean>(false)
   const [exitDir, setExitDir] = useState<'left' | 'right' | null>(null)
@@ -182,7 +155,6 @@ export function FlashDrill({
     moved: false,
   })
 
-  // Session counters
   const [slashedKeys, setSlashedKeys] = useState<string[]>([])
   const [reviewKeys, setReviewKeys] = useState<string[]>([])
   const [requeuedCount, setRequeuedCount] = useState<number>(0)
@@ -193,36 +165,9 @@ export function FlashDrill({
   const nextCard = deck[cursor + 1] ?? null
   const isRoundFinished = deck.length > 0 && cursor >= deck.length
 
-  // Preload solutions & animations for current and next algorithm card so flipping is instant
-  useEffect(() => {
-    const lcNumbers = [currentCard?.algo?.lcNumber, nextCard?.algo?.lcNumber].filter(
-      (num): num is string => Boolean(num),
-    )
-    if (lcNumbers.length === 0) return
-
-    let active = true
-    for (const lcNum of lcNumbers) {
-      if (!solutionCache[lcNum]) {
-        void loadSolutionDetail(lcNum).then((detail) => {
-          if (!active || !detail) return
-          setSolutionCache((prev) => ({ ...prev, [lcNum]: detail }))
-        })
-      }
-      if (!animCache[lcNum]) {
-        void loadProblemAnimation(lcNum).then((anim) => {
-          if (!active || !anim) return
-          setAnimCache((prev) => ({ ...prev, [lcNum]: anim }))
-        })
-      }
-    }
-    return () => {
-      active = false
-    }
-  }, [animCache, currentCard, nextCard, solutionCache])
-
   const startNewRound = useCallback(
-    (nextPool: PoolMode, nextSize: number, nextUnmasteredFirst: boolean) => {
-      const nextDeck = buildRoundDeck(
+    (nextPool: BaguPoolMode, nextSize: number, nextUnmasteredFirst: boolean) => {
+      const nextDeck = buildBaguDeck(
         nextPool,
         nextSize,
         nextUnmasteredFirst,
@@ -231,7 +176,6 @@ export function FlashDrill({
       setDeck(nextDeck)
       setCursor(0)
       setRevealed(false)
-      setShowJavaCode(false)
       setDragX(0)
       setIsDragging(false)
       setExitDir(null)
@@ -249,13 +193,13 @@ export function FlashDrill({
       if (!currentCard) return
 
       if (verdict === 'slash') {
-        void onUpdateStatus(currentCard.key, currentCard.category, 'done')
+        void onUpdateStatus(currentCard.key, 'bagu', 'done')
         setSlashedKeys((prev) =>
           prev.includes(currentCard.key) ? prev : [...prev, currentCard.key],
         )
         setStreak((prev) => prev + 1)
       } else {
-        void onUpdateStatus(currentCard.key, currentCard.category, 'review')
+        void onUpdateStatus(currentCard.key, 'bagu', 'review')
         setReviewKeys((prev) =>
           prev.includes(currentCard.key) ? prev : [...prev, currentCard.key],
         )
@@ -277,8 +221,6 @@ export function FlashDrill({
       }
 
       setRevealed(false)
-      setShowJavaCode(false)
-      setCopiedCode(false)
       setDragX(0)
       setExitDir(null)
       setCursor((prev) => prev + 1)
@@ -299,7 +241,6 @@ export function FlashDrill({
     [commitVerdict, currentCard, exitDir],
   )
 
-  // Desktop keyboard shortcuts (Space flip, Left/1 forgot, Right/3 slash)
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
@@ -332,8 +273,7 @@ export function FlashDrill({
   function handlePointerDown(event: ReactPointerEvent<HTMLElement>) {
     if (exitDir || !currentCard) return
     const target = event.target as HTMLElement | null
-    // Ignore gestures starting on interactive controls, scrollable code blocks, or visualizers
-    if (target?.closest('button, a, pre, code, input, .viz-shell')) {
+    if (target?.closest('button, a, input')) {
       return
     }
     gestureRef.current = {
@@ -411,55 +351,39 @@ export function FlashDrill({
     setDragX(0)
   }
 
-  async function handleCopyJava(code: string) {
-    try {
-      await navigator.clipboard.writeText(code)
-      setCopiedCode(true)
-      window.setTimeout(() => setCopiedCode(false), 1500)
-    } catch {
-      // Ignore clipboard failure
-    }
-  }
-
   function handleLogRound() {
-    const algoMap = new Map(ALL_ALGO_CARDS.map((c) => [c.key, c.algo!]))
-    const baguMap = new Map(ALL_BAGU_CARDS.map((c) => [c.key, c.bagu!]))
-
-    const slashedAlgos: AlgoProblem[] = []
+    const baguMap = new Map(ALL_BAGU_CARDS.map((c) => [c.key, c.topic]))
     const slashedBagus: BaguTopic[] = []
-
     for (const key of slashedKeys) {
-      const algo = algoMap.get(key)
-      if (algo) slashedAlgos.push(algo)
-      const bagu = baguMap.get(key)
-      if (bagu) slashedBagus.push(bagu)
+      const topic = baguMap.get(key)
+      if (topic) slashedBagus.push(topic)
     }
-
-    onRecordRoundToDaily(slashedAlgos, slashedBagus)
+    onRecordRoundToDaily(slashedBagus)
     setRoundLogged(true)
   }
 
   const totalInDeck = deck.length
   const progressPct =
     totalInDeck > 0 ? Math.min(100, Math.round((cursor / totalInDeck) * 100)) : 0
-  const activeSolution = currentCard?.algo
-    ? solutionCache[currentCard.algo.lcNumber]
-    : undefined
-  const activeAnimation = currentCard?.algo
-    ? animCache[currentCard.algo.lcNumber]
-    : undefined
   const busy = Boolean(exitDir || (currentCard && updatingKey === currentCard.key))
 
   const rightStampOpacity = Math.min(1, Math.max(0, (dragX - 18) / 85))
   const leftStampOpacity = Math.min(1, Math.max(0, (-dragX - 18) / 85))
   const rotationDeg = dragX * 0.045
 
+  // Alternate soft Morandi card tints by module group for calm visual rhythm
+  const isSageModule = Boolean(
+    currentCard &&
+      ['java-core', 'java-juc', 'jvm', 'design-patterns'].includes(
+        currentCard.moduleId,
+      ),
+  )
+
   return (
     <section className="pop-stage">
-      {/* Slim high-contrast commute top bar */}
       <header className="pop-hud">
         <div className="pop-hud-left">
-          <span className="pop-brand">⚡ 速刷模式</span>
+          <span className="pop-brand">⚡ 八股速刷</span>
           <span className="pop-pool-tag">{POOL_LABELS[pool]}</span>
           {streak >= 2 && (
             <span className="pop-streak-badge">连斩 ×{streak}</span>
@@ -472,7 +396,7 @@ export function FlashDrill({
             className={`pop-hud-btn ${showSettings ? 'pop-hud-btn-active' : ''}`}
             onClick={() => setShowSettings((prev) => !prev)}
           >
-            {showSettings ? '收起题库' : '切题库 / 题量'}
+            {showSettings ? '收起筛选' : '选专题 / 题量'}
           </button>
           <button
             type="button"
@@ -484,11 +408,10 @@ export function FlashDrill({
         </div>
       </header>
 
-      {/* Collapsible pool & round-size drawer */}
       {showSettings && (
         <div className="pop-drawer">
           <div className="pop-pill-row">
-            {(Object.entries(POOL_LABELS) as [PoolMode, string][]).map(
+            {(Object.entries(POOL_LABELS) as [BaguPoolMode, string][]).map(
               ([val, label]) => (
                 <button
                   key={val}
@@ -517,7 +440,7 @@ export function FlashDrill({
                     startNewRound(pool, size, unmasteredFirst)
                   }}
                 >
-                  {size} 题
+                  {size} 张
                 </button>
               ))}
             </div>
@@ -533,14 +456,13 @@ export function FlashDrill({
                     startNewRound(pool, roundSize, checked)
                   }}
                 />
-                <span>优先抽未斩题</span>
+                <span>优先抽未斩考点</span>
               </label>
             )}
           </div>
         </div>
       )}
 
-      {/* High-visibility progress ribbon */}
       {totalInDeck > 0 && (
         <div className="pop-progress">
           <div className="pop-progress-info">
@@ -549,7 +471,7 @@ export function FlashDrill({
               <strong>
                 {Math.min(cursor + (isRoundFinished ? 0 : 1), totalInDeck)}
               </strong>{' '}
-              / {totalInDeck} 张
+              / {totalInDeck} 张（纯八股 · 共收录 {ALL_BAGU_CARDS.length} 个考点）
             </span>
             <span className="pop-score-strip">
               <em className="pop-score-lime">已斩 {slashedKeys.length}</em>
@@ -567,30 +489,28 @@ export function FlashDrill({
 
       {totalInDeck === 0 ? (
         <article className="pop-card pop-card-center">
-          <span className="pop-chip pop-chip-yellow">题库已清空</span>
-          <h3 className="pop-title">当前筛选范围内暂无可刷题目</h3>
+          <span className="pop-chip pop-chip-yellow">当前分组为空</span>
+          <h3 className="pop-title">暂无待重练的八股错题</h3>
           <p className="pop-subtext">
-            {pool === 'review-only'
-              ? '目前没有待重练的错题，切换回「全部混合」或「CodeTop 极高频」继续刷题。'
-              : '点击下方按钮重新抽取一轮。'}
+            切换回「全部八股」或任意专项模块即可继续通勤速刷。
           </p>
           <button
             type="button"
             className="pop-cta-lime"
             onClick={() => {
-              setPool('mixed')
-              startNewRound('mixed', roundSize, unmasteredFirst)
+              setPool('all')
+              startNewRound('all', roundSize, unmasteredFirst)
             }}
           >
-            切回全部混合开刷
+            切回全部八股开刷
           </button>
         </article>
       ) : isRoundFinished ? (
         <article className="pop-card pop-card-center pop-summary-card">
           <span className="pop-chip pop-chip-lime">本轮达成</span>
-          <h2 className="pop-summary-title">通勤速刷完成！</h2>
+          <h2 className="pop-summary-title">本轮八股速刷完成</h2>
           <p className="pop-subtext">
-            所有状态已实时同步云端（本轮错题回炉重测 {requeuedCount} 次）
+            掌握状态已实时同步云端（本轮薄弱点回炉重测 {requeuedCount} 次）
           </p>
 
           <div className="pop-summary-grid">
@@ -603,7 +523,7 @@ export function FlashDrill({
               <strong>{reviewKeys.length}</strong>
             </div>
             <div className="pop-stat-box pop-stat-cyan">
-              <span>总刷卡</span>
+              <span>本轮卡数</span>
               <strong>{totalInDeck}</strong>
             </div>
           </div>
@@ -618,7 +538,7 @@ export function FlashDrill({
               >
                 {roundLogged
                   ? `已写入 ${activeDate} 打卡草稿 ✓`
-                  : `把本轮已斩 ${slashedKeys.length} 项记入 ${activeDate} 打卡`}
+                  : `把本轮已斩 ${slashedKeys.length} 个八股考点记入 ${activeDate} 打卡`}
               </button>
             )}
             <button
@@ -626,32 +546,24 @@ export function FlashDrill({
               className="pop-cta-violet"
               onClick={() => startNewRound(pool, roundSize, unmasteredFirst)}
             >
-              再来一轮（{roundSize} 题）
+              再来一轮（{roundSize} 张）
             </button>
           </div>
         </article>
       ) : (
         currentCard && (
           <>
-            {/* Swipeable Neo-Brutalist Card Deck */}
             <div className="pop-deck-zone">
               {nextCard && (
-                <div
-                  className={`pop-card-ghost ${
-                    nextCard.kind === 'algo' ? 'pop-theme-algo' : 'pop-theme-bagu'
-                  }`}
-                  aria-hidden="true"
-                >
+                <div className="pop-card-ghost" aria-hidden="true">
                   <span className="pop-ghost-label">下一张：{nextCard.title}</span>
                 </div>
               )}
 
               <article
                 className={`pop-card ${
-                  currentCard.kind === 'algo' ? 'pop-theme-algo' : 'pop-theme-bagu'
-                } ${isDragging ? 'pop-card-dragging' : ''} ${
-                  revealed ? 'pop-card-flipped' : ''
-                }`}
+                  isSageModule ? 'pop-theme-algo' : 'pop-theme-bagu'
+                } ${isDragging ? 'pop-card-dragging' : ''}`}
                 style={{
                   transform: `translate3d(${dragX}px, 0, 0) rotate(${rotationDeg}deg)`,
                   opacity: exitDir ? 0 : 1,
@@ -661,7 +573,6 @@ export function FlashDrill({
                 onPointerUp={handlePointerEnd}
                 onPointerCancel={handlePointerCancel}
               >
-                {/* Live swipe direction stamps */}
                 {rightStampOpacity > 0.02 && (
                   <div
                     className="pop-stamp pop-stamp-right"
@@ -685,33 +596,20 @@ export function FlashDrill({
                   <div className="pop-chip-group">
                     <span
                       className={`pop-chip ${
-                        currentCard.kind === 'algo'
-                          ? 'pop-chip-lime'
-                          : 'pop-chip-yellow'
+                        isSageModule ? 'pop-chip-lime' : 'pop-chip-yellow'
                       }`}
                     >
-                      {currentCard.badgePrimary}
+                      {currentCard.moduleTitle}
                     </span>
-                    {currentCard.badgeSecondary && (
+                    {currentCard.source && (
                       <span className="pop-chip pop-chip-dark">
-                        {currentCard.badgeSecondary}
+                        {currentCard.source}
                       </span>
                     )}
                     {currentCard.isRequeue && (
                       <span className="pop-chip pop-chip-pink">回炉重测</span>
                     )}
                   </div>
-
-                  {currentCard.algo && (
-                    <a
-                      href={`https://leetcode.cn/problems/${currentCard.algo.slug}/`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="pop-ext-link"
-                    >
-                      力扣 ↗
-                    </a>
-                  )}
                 </div>
 
                 <div className="pop-card-body">
@@ -719,119 +617,27 @@ export function FlashDrill({
 
                   {!revealed ? (
                     <div className="pop-front-cue">
-                      {currentCard.kind === 'bagu' && currentCard.bagu ? (
-                        <p className="pop-prompt-box">
-                          <strong>高频追问：</strong>
-                          {currentCard.bagu.prompts}
-                        </p>
-                      ) : (
-                        <p className="pop-prompt-box">
-                          先在脑中过一遍：核心数据结构 / 循环不变量 / 时空复杂度与易错边界。
-                        </p>
-                      )}
+                      <p className="pop-prompt-box">
+                        <strong>高频追问：</strong>
+                        {currentCard.prompts}
+                      </p>
                       <div className="pop-tap-hint">
-                        <span>👆 单击卡片任意处翻看答案</span>
-                        <span>👈 左滑重练 · 右滑已斩 👉</span>
+                        <span>单击卡片任意处查看精讲要点</span>
+                        <span>← 左滑重练 · 右滑已斩 →</span>
                       </div>
                     </div>
                   ) : (
                     <div className="pop-back-content">
-                      {currentCard.kind === 'bagu' && currentCard.bagu ? (
-                        <div className="pop-explain-panel">
-                          <span className="pop-section-tag">核心原理精讲</span>
-                          <ul className="pop-bullets">
-                            {currentCard.bagu.explanation.map((point, idx) => (
-                              <li key={idx}>{point}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : currentCard.algo ? (
-                        <div className="pop-explain-panel">
-                          {activeAnimation && (
-                            <div className="pop-anim-section">
-                              <div className="pop-code-controls">
-                                <button
-                                  type="button"
-                                  className="pop-code-btn"
-                                  onClick={() => setShowAnim((prev) => !prev)}
-                                >
-                                  {showAnim ? '收起原理动图' : '展开原理动图'}
-                                </button>
-                              </div>
-                              {showAnim && (
-                                <AlgoVisualizer
-                                  key={currentCard.uid}
-                                  animation={activeAnimation}
-                                  variant="pop"
-                                />
-                              )}
-                            </div>
-                          )}
-
-                          <span className="pop-section-tag">一、核心直觉</span>
-                          <p className="pop-explain-p">
-                            {activeSolution
-                              ? activeSolution.intuition
-                              : currentCard.algo.idea}
-                          </p>
-
-                          {activeSolution && (
-                            <>
-                              <span className="pop-section-tag">二、分步拆解</span>
-                              <ol className="pop-steps">
-                                {activeSolution.steps.map((step, idx) => (
-                                  <li key={idx}>{step}</li>
-                                ))}
-                              </ol>
-
-                              <span className="pop-section-tag">三、高频易错点</span>
-                              <ul className="pop-bullets">
-                                {activeSolution.pitfalls.map((pitfall, idx) => (
-                                  <li key={idx}>{pitfall}</li>
-                                ))}
-                              </ul>
-                            </>
-                          )}
-
-                          <p className="pop-complexity">
-                            复杂度：{currentCard.algo.complexity}
-                          </p>
-
-                          {activeSolution && (
-                            <div className="pop-code-controls">
-                              <button
-                                type="button"
-                                className="pop-code-btn"
-                                onClick={() => setShowJavaCode((prev) => !prev)}
-                              >
-                                {showJavaCode
-                                  ? '收起 Java 逐行代码'
-                                  : '查看 Java 逐行注释答案'}
-                              </button>
-                              {showJavaCode && (
-                                <button
-                                  type="button"
-                                  className="pop-code-btn pop-code-btn-copy"
-                                  onClick={() =>
-                                    void handleCopyJava(activeSolution.javaCode)
-                                  }
-                                >
-                                  {copiedCode ? '已复制 ✓' : '复制代码'}
-                                </button>
-                              )}
-                            </div>
-                          )}
-
-                          {showJavaCode && activeSolution && (
-                            <pre className="code-block pop-code-block">
-                              <code>{activeSolution.javaCode}</code>
-                            </pre>
-                          )}
-                        </div>
-                      ) : null}
-
+                      <div className="pop-explain-panel">
+                        <span className="pop-section-tag">核心原理精讲</span>
+                        <ul className="pop-bullets">
+                          {currentCard.explanation.map((point, idx) => (
+                            <li key={idx}>{point}</li>
+                          ))}
+                        </ul>
+                      </div>
                       <p className="pop-flip-back-hint">
-                        再次单击空白处收起 · 左滑重练 / 右滑已斩
+                        再次单击收起 · 左滑重练 / 右滑已斩
                       </p>
                     </div>
                   )}
@@ -839,7 +645,6 @@ export function FlashDrill({
               </article>
             </div>
 
-            {/* One-thumb tactile control bar */}
             <div className="pop-action-dock">
               <button
                 type="button"
@@ -848,7 +653,7 @@ export function FlashDrill({
                 onClick={() => triggerSwipeExit('left')}
               >
                 <strong>← 重练</strong>
-                <span>左滑 · 3题后再见</span>
+                <span>左滑 · 3张后再见</span>
               </button>
 
               <button

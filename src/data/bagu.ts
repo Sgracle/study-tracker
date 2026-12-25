@@ -1,6 +1,8 @@
 export interface BaguTopic {
   key: string
   title: string
+  /** 资料出处标签（对应本地编程资源 PDF 文档） */
+  source?: string
   explanation: string[]
   prompts: string
 }
@@ -23,49 +25,84 @@ export const JAVA_BAGU_MODULES: BaguModule[] = [
     title: 'Java 基础与集合',
     topics: [
       {
+        key: 'bagu:java-jdk-jre-jvm',
+        title: 'JVM、JRE、JDK 关系与字节码跨平台原理',
+        source: 'JavaGuide 2025 · Java基础',
+        explanation: [
+          'JVM 负责解释/JIT 编译执行 .class 字节码，不同操作系统提供各自的 JVM 实现（如 HotSpot），是 Java“一次编译、随处运行”的底层基石。',
+          'JRE = JVM + Java 基础类库；JDK = JRE + 开发调试工具链（javac、javadoc、jdb、jmap、jstack 等）。自 JDK 9 引入模块化系统与 jlink 后，官方逐步不再提供独立 JRE 分发包。',
+        ],
+        prompts: '为什么说 Java 是编译与解释并存？JDK 9 以后为什么不再单独提供 JRE？',
+      },
+      {
+        key: 'bagu:java-primitives-exception',
+        title: '8 种基本类型补码范围与 Throwable 异常体系',
+        source: '快手一面真题 · Java基础',
+        explanation: [
+          '整型采用二进制补码存储，最高位为符号位，故 N 位有符号数范围为 [-2^(N-1), 2^(N-1)-1]（最大值减 1 是因 0 占用了正数侧编码）；Java 固定各基本类型字节宽以保障跨平台可移植性。',
+          'Throwable 派生 Error（JVM 致命错误如 OOM/StackOverflowError，不建议捕获）与 Exception（分为受检异常 Checked Exception 与非受检 RuntimeException）。',
+        ],
+        prompts: '为什么 long 的最大值是 2^63 - 1？Checked Exception 与 Unchecked Exception 的区别？',
+      },
+      {
+        key: 'bagu:java-interface-string',
+        title: '接口 vs 抽象类 与 String / StringBuilder / StringBuffer',
+        source: '美团暑期实习面经 · Java基础',
+        explanation: [
+          '接口侧重行为契约（支持多实现，字段默认 public static final，JDK 8 起支持 default/static 方法）；抽象类侧重代码复用与所属关系（单继承，可含普通成员变量与构造器）。',
+          'String 不可变且线程安全；StringBuilder 与 StringBuffer 均继承 AbstractStringBuilder（可变数组），前者非线程安全但无锁开销更低，后者方法加 synchronized 保证线程安全。',
+        ],
+        prompts: 'JDK 8 接口有了 default 方法后和抽象类还有什么本质区别？高频字符串拼接为什么推荐 StringBuilder？',
+      },
+      {
         key: 'bagu:java-equals-hashcode',
         title: 'equals 与 hashCode 契约及 String 不可变性',
+        source: 'JavaGuide 2025 · Java基础',
         explanation: [
           '哈希集合（HashMap/HashSet）先按 hashCode 定位桶，再用 equals 判等；若两对象 equals 为 true 而 hashCode 不同，会导致相同逻辑对象落入不同桶从而查找失败或出现重复键。',
-          'String 内部字符数组被 private final 修饰（JDK 9 起由 char[] 改为 byte[] + coder 编码标识以节省 ASCII 内存），且类为 final 不可继承，从而保证字符串常量池复用、哈希值可缓存及并发访问安全。',
+          'String 内部字符数组被 private final 修饰（JDK 9 起改为 byte[] + coder 编码标识节省 ASCII 内存），且类为 final 不可继承，从而保证字符串常量池复用、哈希值可缓存及并发访问安全。',
         ],
         prompts: '为什么重写 equals 必须重写 hashCode？String 不可变带来哪些安全与常量池优势？',
       },
       {
         key: 'bagu:java-generics-reflection',
         title: '泛型擦除、反射机制与注解原理',
+        source: '美团实习面经 · Java基础',
         explanation: [
           'Java 泛型属于编译期类型检查（伪泛型），编译后类型参数会被擦除为 Object 或其上界（extends 边界），并在取值点自动插入强制类型转换，以兼容早期字节码。',
-          '反射在运行期通过 Class 元数据对象动态构造实例、访问字段与调用方法，是 Spring IoC/AOP 与序列化框架的底层基础；其额外开销主要来自动态解析与无法直接内联（高频调用触发 Inflation 后会生成字节码访问器优化）。',
+          '反射在运行期通过 Class 元数据对象动态构造实例、访问字段与调用方法，是 Spring IoC/AOP、MyBatis 与注解解析的底层基础；高频调用触发 Inflation 后会生成字节码访问器优化性能。',
         ],
-        prompts: '类型擦除在编译期做了什么？反射调用流程与性能开销来源？动态代理如何结合反射？',
+        prompts: '类型擦除在编译期做了什么？反射在 Spring 和动态代理中是如何落地的？',
       },
       {
         key: 'bagu:java-arraylist-linkedlist',
-        title: 'ArrayList 扩容机制与快速失败（fail-fast）',
+        title: 'ArrayList vs LinkedList、扩容机制与 fail-fast',
+        source: 'JavaGuide 2025 · Java集合',
         explanation: [
-          'ArrayList 底层为连续 Object[] 数组，支持 O(1) 随机访问；无参构造初始为空数组，首次 add 时分配容量 10，之后每次扩容为原容量的 1.5 倍（oldCapacity + (oldCapacity >> 1)）并调用 Arrays.copyOf 迁移元素。',
-          '迭代器创建时会记录当前结构修改次数 modCount 到 expectedModCount；遍历期间若非通过迭代器自身修改集合结构，下一次操作检测到两者不等即抛出 ConcurrentModificationException（fail-fast 机制）。',
+          'ArrayList 底层为连续 Object[] 数组，支持 O(1) 随机访问且缓存局部性好；无参构造首次 add 分配容量 10，之后按 1.5 倍扩容；LinkedList 底层为双向链表，头尾增删 O(1) 但按索引查找 O(n) 且每个节点额外占用前后指针内存。',
+          '迭代器创建时记录 modCount 到 expectedModCount，遍历期间若外部修改集合结构，检测不等即抛出 ConcurrentModificationException（fail-fast）；并发读多写少场景可用 CopyOnWriteArrayList（fail-safe）。',
         ],
-        prompts: '无参构造首次添加与 1.5 倍扩容流程？modCount 在并发修改中如何触发异常？',
+        prompts: 'ArrayList 1.5 倍扩容怎么算？为什么多数随机插入场景下 ArrayList 反而比 LinkedList 更快？',
       },
       {
         key: 'bagu:java-hashmap',
         title: 'HashMap 底层原理（JDK 1.7 vs 1.8）',
+        source: 'JavaGuide 2025 · Java集合',
         explanation: [
           'JDK 1.8 采用“数组 + 链表 + 红黑树”：通过 (h = key.hashCode()) ^ (h >>> 16) 扰动使高 16 位参与寻址，再用 (n - 1) & hash 替代取模（因此容量必须为 2 的幂次）。',
           '当单个桶链表长度 >= 8 且数组总容量 >= 64 时树化为红黑树（否则先扩容），节点降至 6 时退化回链表；扩容按 2 倍扩充，JDK 1.8 改头插为尾插避免并发死链，且按 hash & oldCap 是否为 0 将节点分为原位与原位 + oldCap 两组。',
         ],
-        prompts: '扰动函数、数组+链表+红黑树转换阈值（8 与 64）、2 的幂次容量与 1.8 扩容高低位拆分？',
+        prompts: '扰动函数、树化阈值（8 与 64）、2 的幂次容量与 JDK 1.8 扩容高低位拆分？',
       },
       {
         key: 'bagu:java-concurrenthashmap',
         title: 'ConcurrentHashMap 并发度演进',
+        source: 'JavaGuide 2025 · Java集合',
         explanation: [
           'JDK 1.7 采用 Segment 分段锁（继承 ReentrantLock，默认 16 段），并发度受限于 Segment 数量；JDK 1.8 摒弃分段锁，改为 Node 数组 + CAS + synchronized 仅锁定冲突桶的首节点，锁粒度细化至单个哈希桶。',
-          '读取操作 get 通过 Node 的 val 与 next 声明为 volatile 实现无锁可见；扩容时支持多线程协同迁移（ForwardingNode 标记）；size() 采用 baseCount + CounterCell 分段计数（类似 LongAdder）降低高并发累加竞争。',
+          '读取操作 get 通过 Node 的 val 与 next 声明为 volatile 实现无锁可见；扩容时支持多线程协同迁移（ForwardingNode 标记）；size() 采用 baseCount + CounterCell 分段计数降低高并发累加竞争。',
         ],
-        prompts: 'JDK 1.7 Segment 分段锁与 JDK 1.8 CAS + synchronized 桶头节点锁的区别？size() 如何统计？',
+        prompts: 'JDK 1.7 Segment 分段锁与 JDK 1.8 CAS + synchronized 桶头节点锁的区别？为什么不允许 null 键值？',
       },
     ],
   },
@@ -76,47 +113,62 @@ export const JAVA_BAGU_MODULES: BaguModule[] = [
       {
         key: 'bagu:juc-synchronized-volatile',
         title: 'synchronized 锁升级与 volatile 内存语义',
+        source: 'JavaGuide 5.0 · 并发编程',
         explanation: [
           'synchronized 依赖对象头 Mark Word 与管程（Monitor），按竞争程度经历无锁 → 偏向锁（高版本 JDK 已默认废弃）→ 轻量级锁（CAS 自旋替换栈帧锁记录）→ 重量级锁（依赖操作系统互斥量挂起阻塞线程），锁升级不可逆。',
           'volatile 保证内存可见性（写后立即刷回主内存、读前失效本地缓存）并通过插入内存屏障禁止编译器与处理器指令重排（如双重检查单例防半初始化对象逃逸），但不保证复合操作（如 i++）的原子性。',
         ],
-        prompts: 'Mark Word、偏向锁/轻量级锁/重量级锁演进？JMM 可见性与内存屏障禁止指令重排？',
+        prompts: 'Mark Word、轻量级锁与重量级锁如何升级？volatile 如何防止 DCL 单例拿到半初始化对象？',
       },
       {
         key: 'bagu:juc-cas-aqs',
         title: 'CAS 原理、ABA 问题与 AQS 同步队列',
+        source: 'JavaGuide 5.0 · 并发编程',
         explanation: [
           'CAS（Compare-And-Swap）依托 CPU 原子指令（如 x86 cmpxchg）无锁更新内存值，避免线程上下文切换；其局限包括高竞争下自旋耗 CPU、仅保障单变量原子性及 ABA 问题（可通过 AtomicStampedReference 附加版本号解决）。',
           'AQS（AbstractQueuedSynchronizer）以 volatile int state 表示同步状态，配合 FIFO 双向同步等待队列（CLH 变体）管理竞争失败被 LockSupport.park 挂起的线程，ReentrantLock、CountDownLatch 与 Semaphore 均基于其构建。',
         ],
-        prompts: 'Unsafe CAS 自旋开销与 AtomicStampedReference？AQS state + CLH 双向队列加解锁流程？',
+        prompts: 'CAS 三大缺陷是什么？AQS 的 state + CLH 队列如何支撑独占锁与共享锁？',
       },
       {
         key: 'bagu:juc-reentrantlock',
         title: 'ReentrantLock 与公平锁 / 非公平锁 / Condition',
+        source: 'JavaGuide 5.0 · 并发编程',
         explanation: [
           'ReentrantLock 是基于 AQS 的可重入显式锁，相比 synchronized 支持响应中断（lockInterruptibly）、超时获取（tryLock）、公平锁策略以及绑定多个 Condition 条件队列实现精准分组唤醒。',
           '非公平锁（默认）允许新到达线程直接尝试 CAS 抢锁，减少一次线程唤醒切换因而吞吐更高；公平锁严格先判断同步队列中是否存在前驱等待节点，按 FIFO 顺序获取以防饥饿。',
         ],
-        prompts: '与 synchronized 的差异？可中断、超时获取与多条件变量唤醒机制？',
+        prompts: '与 synchronized 的差异？为什么非公平锁吞吐通常高于公平锁？',
       },
       {
         key: 'bagu:juc-threadlocal',
         title: 'ThreadLocal 原理与内存泄漏防范',
+        source: 'JavaGuide 5.0 · 并发编程',
         explanation: [
           '每个 Thread 内部维护独立的 ThreadLocalMap，其 Entry 的 Key 为指向 ThreadLocal 实例的弱引用（WeakReference），Value 为强引用，从而实现线程间数据隔离。',
           '若外部不再强引用该 ThreadLocal，GC 回收后会出现 key == null 的陈旧 Entry；在线程池核心线程长期复用的场景下，强引用 Value 无法被回收将导致内存泄漏，因此必须在 finally 块中显式调用 remove()。',
         ],
-        prompts: 'ThreadLocalMap 弱引用 Key 与强引用 Value 的生命周期差异？线程池复用下为何必须 remove()？',
+        prompts: 'ThreadLocalMap 为什么把 Key 设为弱引用而 Value 设为强引用？线程池中为何必须 remove()？',
       },
       {
         key: 'bagu:juc-threadpool',
         title: 'ThreadPoolExecutor 核心参数与执行流程',
+        source: '快手一面 / JavaGuide 5.0',
         explanation: [
           '新任务提交顺序严格遵循：核心线程未满 → 创建核心线程；已满 → 尝试放入 workQueue；队列已满且未达 maximumPoolSize → 创建非核心线程；仍无法容纳 → 触发 RejectedExecutionHandler 拒绝策略（Abort/CallerRuns/Discard/DiscardOldest）。',
-          '生产环境建议手动构造 ThreadPoolExecutor 并指定有界队列与命名线程工厂（避免 Executors.newFixedThreadPool 无界队列或 newCachedThreadPool 无上限线程引发 OOM）；CPU 密集型约 N+1 线程，I/O 密集型可结合等待/计算比适度放大并压测验证。',
+          '生产环境建议手动构造 ThreadPoolExecutor 并指定有界队列与命名线程工厂（避免 Executors.newFixedThreadPool 无界队列或 newCachedThreadPool 无上限线程引发 OOM）；CPU 密集型约 N+1 线程，I/O 密集型可结合等待/计算比放大并压测校准。',
         ],
-        prompts: 'corePoolSize、workQueue、maximumPoolSize 触发顺序？四种拒绝策略与业务线程池参数设计？',
+        prompts: 'corePoolSize、workQueue、maximumPoolSize 触发顺序？为什么阿里规范禁止直接用 Executors 创建线程池？',
+      },
+      {
+        key: 'bagu:juc-completablefuture',
+        title: 'CompletableFuture 异步编排与并发工具类',
+        source: 'JavaGuide 5.0 · 并发编程',
+        explanation: [
+          'CompletableFuture 实现了 Future 与 CompletionStage，支持无阻塞回调（thenApply/thenAccept）、多任务串并行编排（thenCompose/thenCombine/allOf/anyOf）及异常兜底（exceptionally/handle）。',
+          '注意默认使用 ForkJoinPool.commonPool()，在 I/O 密集型微服务接口聚合中必须传入独立自定义业务线程池，避免公共池阻塞拖垮全局异步任务；常用协同工具还包括 CountDownLatch（一次性倒计时）、CyclicBarrier（可循环栅栏）与 Semaphore（并发限流信号量）。',
+        ],
+        prompts: 'CompletableFuture 不传自定义线程池有什么风险？CountDownLatch 与 CyclicBarrier 的区别？',
       },
     ],
   },
@@ -127,47 +179,108 @@ export const JAVA_BAGU_MODULES: BaguModule[] = [
       {
         key: 'bagu:jvm-memory-areas',
         title: 'JVM 运行时数据区与对象内存布局',
+        source: 'JavaGuide 2025 · JVM',
         explanation: [
           '线程私有区包含程序计数器（唯一不 OOM）、虚拟机栈（存栈帧：局部变量表、操作数栈等）与本地方法栈；线程共享区包含堆（对象实例与数组分配主战场）及方法区（JDK 8 起用本地内存的元空间 Metaspace 承载类元信息）。',
           'HotSpot 中对象由三部分组成：对象头（Mark Word 存哈希/分代年龄/锁标志 + 类型指针，数组含长度）、实例数据（父类与子类字段重排存储）与对齐填充（按 8 字节整数倍补齐）。',
         ],
-        prompts: '堆、虚拟机栈、本地方法栈、程序计数器、元空间各存什么？对象头 + 实例数据 + 对齐填充？',
+        prompts: '堆、虚拟机栈、元空间分别存什么？对象创建的五步流程（类加载检查→分配内存→零值→对象头→init）？',
       },
       {
         key: 'bagu:jvm-gc-algorithms',
         title: '可达性分析、四类引用与垃圾回收算法',
+        source: 'JavaGuide 2025 · JVM',
         explanation: [
-          'HotSpot 采用可达性分析：从 GC Roots（栈帧局部变量引用、静态/常量字段引用、JNI 引用、活跃同步锁对象等）出发扫描引用链，不可达对象经二次标记（finalize 机会）后回收；引用强度依次为强 > 软（内存不足回收）> 弱（下次 GC 必收）> 虚（跟踪回收通知）。',
+          'HotSpot 采用可达性分析：从 GC Roots（栈帧局部变量引用、静态/常量字段引用、JNI 引用、活跃同步锁对象等）出发扫描引用链；引用强度依次为强 > 软（内存不足回收）> 弱（下次 GC 必收）> 虚（跟踪回收通知）。',
           '新生代对象朝生夕灭适合标记-复制算法（Eden + 两块 Survivor，无碎片）；老年代存活率高适合标记-清除或标记-整理算法；并发标记阶段采用三色标记法并配合增量更新（CMS）或原始快照 SATB（G1）防止漏标。',
         ],
-        prompts: 'GC Roots 包含哪些？标记-清除 / 标记-复制 / 标记-整理适用分代的原因？三色标记与读写屏障？',
+        prompts: 'GC Roots 包含哪些？三色标记法为什么会出现漏标，CMS 与 G1 分别怎么解决？',
       },
       {
         key: 'bagu:jvm-collectors',
         title: '常见垃圾收集器（CMS / G1 / ZGC）',
+        source: 'JavaGuide 2025 · JVM',
         explanation: [
           'CMS 面向老年代追求低停顿，分初始标记（STW）、并发标记、重新标记（STW）与并发清除四阶段，但基于标记-清除易产生内存碎片且存在并发清理期间的浮动垃圾问题。',
           'G1 将整个堆划分为等大小 Region 并按回收价值优先清理（Mixed GC），可预测停顿目标（-XX:MaxGCPauseMillis）；ZGC 借助着色指针与读屏障实现并发整理，停顿时间控制在亚毫秒至毫秒级且几乎不随堆容量线性增长。',
         ],
-        prompts: 'CMS 四个阶段与浮动垃圾问题？G1 Region 划分与 Mixed GC？ZGC 着色指针与低停顿优势？',
+        prompts: 'CMS 四个阶段与三大缺陷？G1 的 Region 与 Remembered Set（RSet）作用？ZGC 为什么停顿极短？',
       },
       {
         key: 'bagu:jvm-classloader',
         title: '类加载生命周期与双亲委派模型',
+        source: 'JavaGuide 2025 · JVM',
         explanation: [
           '类生命周期包括加载、连接（验证、准备阶段赋零值、解析符号引用为直接引用）、初始化（执行 <clinit> 静态代码块与静态变量赋值）、使用与卸载。',
-          '双亲委派要求类加载器收到请求时先向上委派给父加载器（App → Ext/Platform → Bootstrap），父类无法加载时才自行加载，避免核心类被篡改与类重复加载；SPI（如 JDBC DriverManager）借助线程上下文类加载器打破该模型以加载第三方驱动。',
+          '双亲委派要求类加载器收到请求时先向上委派给父加载器（App → Ext/Platform → Bootstrap），父类无法加载时才自行加载，避免核心类被篡改与类重复加载；SPI（如 JDBC DriverManager）借助线程上下文类加载器打破该模型，Tomcat 通过独立 WebAppClassLoader 隔离不同应用依赖。',
         ],
-        prompts: '加载-验证-准备-解析-初始化各阶段职责？为何使用双亲委派？JDBC / Tomcat 如何打破？',
+        prompts: '准备阶段和初始化阶段对 static 变量的赋值差异？JDBC 与 Tomcat 为什么需要打破双亲委派？',
       },
       {
         key: 'bagu:jvm-troubleshooting',
         title: '线上 OOM 与 CPU 飙高排查流程',
+        source: 'JavaGuide 2025 · JVM',
         explanation: [
           'CPU 飙高排查路径：top 找高占用 Java 进程 → top -Hp <pid> 找异常线程 ID → 将 tid 转十六进制后在 jstack <pid> 输出中定位死循环、锁竞争或频繁 Full GC 线程栈。',
-          '内存泄漏/OOM 排查路径：通过 jstat -gcutil 观察各代占比与 Full GC 频率，配置 -XX:+HeapDumpOnOutOfMemoryError 或使用 jmap -dump 导出堆快照，再导入 MAT / JProfiler 分析 Dominator Tree 与 GC Roots 引用链定位泄漏对象。',
+          '内存泄漏/OOM 排查路径：通过 jstat -gcutil 观察各代占比与 Full GC 频率，配置 -XX:+HeapDumpOnOutOfMemoryError 或使用 jmap -dump 导出堆快照，再导入 MAT / Arthas 分析 Dominator Tree 与 GC Roots 引用链定位泄漏对象。',
         ],
-        prompts: 'top -Hp 定位线程 + jstack 查堆栈死锁/死循环；jmap / HeapDump + MAT 排查内存泄漏？',
+        prompts: 'top -Hp + jstack 如何定位死循环？jmap / HeapDump + MAT 如何定位内存泄漏？',
+      },
+    ],
+  },
+  {
+    id: 'design-patterns',
+    title: '设计模式与原则',
+    topics: [
+      {
+        key: 'bagu:dp-solid',
+        title: 'SOLID 五大原则与合成复用 / 迪米特法则',
+        source: 'JavaGuide 2025 · 设计模式',
+        explanation: [
+          'SOLID 包括：单一职责（SRP，一个类只有一个变化原因）、开闭原则（OCP，对扩展开放对修改关闭）、里氏替换（LSP，子类可透明替换父类）、接口隔离（ISP，拆分胖接口）与依赖倒置（DIP，面向抽象而非实现编程）。',
+          '补充两大工程原则：合成/聚合复用原则（优先用组合 has-a 替代继承 is-a 降低白盒耦合）与迪米特法则（最少知识原则，只与直接朋友交互）。',
+        ],
+        prompts: '开闭原则与依赖倒置在业务代码重构中如何体现？为什么说“组合优于继承”？',
+      },
+      {
+        key: 'bagu:dp-singleton',
+        title: '单例模式（DCL 双重检查锁 / 静态内部类 / 枚举）',
+        source: 'JavaGuide 2025 · 设计模式',
+        explanation: [
+          '双重检查锁（DCL）必须给静态实例加 volatile，因为 new Singleton() 分为“分配内存→初始化对象→引用赋值”三步，无 volatile 时指令重排可能导致其他线程拿到未初始化的半成品对象。',
+          '静态内部类借助 JVM 类加载线程安全特性实现延迟加载；枚举单例由 JVM 保证全局唯一且天然防反射与反序列化破坏（《Effective Java》推荐写法）。',
+        ],
+        prompts: 'DCL 单例为什么要两次判空且必须加 volatile？反射和反序列化如何破坏普通单例？',
+      },
+      {
+        key: 'bagu:dp-factory-builder',
+        title: '简单工厂、工厂方法、抽象工厂与建造者模式',
+        source: 'JavaGuide 2025 · 设计模式',
+        explanation: [
+          '工厂方法为每种产品提供对应工厂子类，符合开闭原则；抽象工厂用于创建一整套相互关联的产品族（如不同风格 UI 组件或跨库连接组件）。Spring 的 BeanFactory / FactoryBean 是典型工业级实践。',
+          '建造者模式（Builder）将复杂对象的多参数构造与表示分离（如 StringBuilder、Lombok @Builder、MyBatis SqlSessionFactoryBuilder），避免伸缩构造方法参数列表过长难以维护。',
+        ],
+        prompts: '工厂方法与抽象工厂的核心差异？何时用建造者模式替代多参构造函数？',
+      },
+      {
+        key: 'bagu:dp-proxy-decorator-adapter',
+        title: '代理模式 vs 装饰器模式 vs 适配器模式',
+        source: 'JavaGuide 2025 · 设计模式',
+        explanation: [
+          '三者均采用对象组合包装目标对象，但设计意图截然不同：代理模式（Proxy）侧重控制访问与无侵入增强（如 Spring AOP 日志/事务/权限、RPC 客户端桩）；装饰器模式（Decorator）侧重动态叠加多层职责（如 Java IO 的 BufferedInputStream 包装 FileInputStream）。',
+          '适配器模式（Adapter）则用于桥接两个原本接口不兼容的类（如 Spring MVC 的 HandlerAdapter 统一调度不同类型 Controller）。',
+        ],
+        prompts: '代理模式和装饰器模式结构几乎一样，面试官问本质区别怎么答？Spring 中哪些地方用到了适配器？',
+      },
+      {
+        key: 'bagu:dp-strategy-template',
+        title: '策略模式、模板方法与责任链 / 观察者模式',
+        source: 'JavaGuide 2025 · 设计模式',
+        explanation: [
+          '策略模式封装可互换算法族并配合 Spring Map 注入消除冗长 if-else（如多渠道支付/优惠券计算）；模板方法在抽象父类固化算法骨架并将可变步骤延迟到子类（如 AQS 的 tryAcquire、JdbcTemplate）。',
+          '责任链模式使请求沿处理器链依次传递解耦发送者与处理者（如 Servlet Filter、Netty Pipeline、Spring Security 过滤链）；观察者模式定义一对多事件通知机制（如 Spring ApplicationEvent / EventListener）。',
+        ],
+        prompts: '策略模式如何结合 Spring 消除业务中十几层的 if-else？AQS 和 Netty 分别体现了哪种行为型模式？',
       },
     ],
   },
@@ -178,47 +291,62 @@ export const JAVA_BAGU_MODULES: BaguModule[] = [
       {
         key: 'bagu:mysql-index-bplustree',
         title: 'InnoDB B+ 树索引、聚簇索引与回表',
+        source: 'JavaGuide 5.0 · MySQL',
         explanation: [
           'B+ 树非叶子节点仅存索引键与指针，单页（16KB）扇出极高，3 层即可支撑千万级数据仅需极少磁盘 I/O；且所有数据集中在叶子节点并通过双向链表相连，天然高效支持范围查询与排序。',
-          'InnoDB 主键索引为聚簇索引（叶子存整行数据），二级索引叶子存主键值，查询非索引列时需“回表”再查聚簇索引；使用覆盖索引可避免回表，联合索引需遵循最左前缀原则（避免对索引列做函数运算、隐式类型转换或前导模糊 %xxx）。',
+          'InnoDB 主键索引为聚簇索引（叶子存整行数据），二级索引叶子存主键值，查询非索引列时需“回表”再查聚簇索引；使用覆盖索引可避免回表，联合索引需遵循最左前缀原则（避免索引列函数运算、隐式类型转换或前导 %）。',
         ],
-        prompts: '为什么用 B+ 树而非红黑树或 B 树？覆盖索引、最左前缀原则与常见索引失效场景？',
+        prompts: '为什么用 B+ 树而非红黑树或 B 树？覆盖索引、索引下推（ICP）与最左前缀原则？',
       },
       {
         key: 'bagu:mysql-transaction-mvcc',
         title: '事务隔离级别与 MVCC 多版本并发控制',
+        source: 'JavaGuide 5.0 · MySQL',
         explanation: [
           'SQL 标准定义读未提交（RU）、读已提交（RC）、可重复读（RR，MySQL 默认）与串行化四种隔离级别，依次解决脏读、不可重复读与幻读问题。',
           'MVCC 通过行隐藏列（trx_id、roll_pointer）、Undo Log 历史版本链与 ReadView（记录活跃事务 ID 集合）实现快照读无锁并发：RC 每次 SELECT 生成新 ReadView，而 RR 仅在事务首次快照读时生成并复用，从而保证可重复读。',
         ],
-        prompts: '脏读/不可重复读/幻读？隐藏字段 + Undo Log 版本链 + ReadView 在 RC 与 RR 下的生成时机？',
+        prompts: '隐藏字段 + Undo Log 版本链 + ReadView 在 RC 与 RR 下生成时机差异？RR 级别彻底解决幻读了吗？',
       },
       {
         key: 'bagu:mysql-locks',
         title: '记录锁、间隙锁（Gap Lock）与临键锁（Next-Key Lock）',
+        source: 'JavaGuide 5.0 · MySQL',
         explanation: [
-          'InnoDB 行锁加在索引项上（若条件未命中索引可能退化为表锁/全表扫加锁）。在 RR 隔离级别下，针对当前读（SELECT ... FOR UPDATE / UPDATE / DELETE），默认通过 Next-Key Lock（左开右闭区间锁 = 记录锁 + 间隙锁）锁住记录及其前驱间隙，防止其他事务插入新行引发幻读。',
-          '唯一索引等值命中时 Next-Key Lock 会退化为单行记录锁，等值未命中则退化为间隙锁；排查死锁可通过 SHOW ENGINE INNODB STATUS 查看最近死锁日志，工程上应按统一顺序访问多行并缩短事务耗时。',
+          'InnoDB 行锁加在索引项上（若条件未命中索引可能退化为全表记录加锁）。在 RR 隔离级别下，针对当前读（SELECT ... FOR UPDATE / UPDATE / DELETE），默认通过 Next-Key Lock（左开右闭区间锁 = 记录锁 + 间隙锁）锁住记录及其前驱间隙，防止其他事务插入新行引发幻读。',
+          '唯一索引等值命中时 Next-Key Lock 退化为单行记录锁，等值未命中则退化为间隙锁；排查死锁可通过 SHOW ENGINE INNODB STATUS 查看日志，工程上应按统一顺序访问多行并缩短事务耗时。',
         ],
-        prompts: 'RR 级别下当前读如何防止幻读？唯一索引等值/范围查询的加锁退化规则？死锁如何定位？',
+        prompts: 'RR 级别下当前读如何防止幻读？唯一索引等值/范围查询的加锁退化规则？',
       },
       {
         key: 'bagu:mysql-logs',
         title: 'Redo Log、Undo Log、Binlog 与两阶段提交',
+        source: 'JavaGuide 5.0 · MySQL',
         explanation: [
           'Redo Log（InnoDB 物理循环日志）通过 WAL 先写日志再刷脏页保障事务持久性与崩溃恢复（Crash-Safe）；Undo Log（逻辑回滚日志）支撑事务回滚与 MVCC 历史版本读取；Binlog（Server 层逻辑归档日志）用于主从复制与时间点恢复。',
           '为保证 Redo Log 与 Binlog 在异常宕机后主从一致，InnoDB 采用两阶段提交：写 Redo Log 置为 prepare 状态 → 写 Binlog 落盘 → Redo Log 标记 commit 状态；恢复时若 prepare 记录对应的 Binlog 完整则提交，否则回滚。',
         ],
-        prompts: 'WAL 机制如何保证持久性（Crash-Safe）？Redo Log 与 Binlog 两阶段提交如何保证主从一致性？',
+        prompts: '为什么需要两阶段提交？先写 Binlog 或先写 Redo Log 不做 2PC 会引发什么主从不一致？',
       },
       {
         key: 'bagu:mysql-explain-slow',
         title: 'EXPLAIN 执行计划与慢 SQL 调优',
+        source: 'JavaGuide 5.0 · MySQL',
         explanation: [
           '分析慢 SQL 首看 EXPLAIN 关键列：type（访问效率从优到劣：system > const > eq_ref > ref > range > index > ALL）、possible_keys/key（实际命中索引）、rows（估算扫描行数）与 Extra（警惕 Using filesort 外部排序、Using temporary 临时表，追求 Using index 覆盖索引）。',
           '常见优化手段包括：设计合理的联合/覆盖索引、深分页改用“延迟关联”或游标翻页（WHERE id > last_id）、拆分大事务与避免 SELECT *。',
         ],
-        prompts: 'type 字段（const/ref/range/index/ALL）、key、Extra（Using filesort / Using temporary）判读？',
+        prompts: 'EXPLAIN 里 type 和 Extra 的关键取值如何判读？千万级深分页 LIMIT 1000000, 10 怎么优化？',
+      },
+      {
+        key: 'bagu:mysql-replication-sharding',
+        title: 'MySQL 主从复制原理、主从延迟与分库分表',
+        source: 'JavaGuide 5.0 · MySQL',
+        explanation: [
+          '主从复制依赖三个线程：主库 Binlog Dump 线程推送 Binlog → 从库 I/O 线程接收写入 Relay Log → 从库 SQL 线程重放 Relay Log；主从延迟常因从库大事务/硬件差引发，强一致读可走强制路由主库或半同步复制。',
+          '垂直拆分按业务域/冷热字段解耦，水平分表（如按 user_id 哈希）缓解单表千万级 B+ 树膨胀；分库分表后需妥善处理分布式主键、跨分片排序分页及异构索引（如同步 ES 支撑多维检索）。',
+        ],
+        prompts: '主从复制的三个线程与两份日志是什么？读写分离下刚写完查不到（主从延迟）怎么处理？',
       },
     ],
   },
@@ -229,38 +357,52 @@ export const JAVA_BAGU_MODULES: BaguModule[] = [
       {
         key: 'bagu:redis-structures-io',
         title: '核心数据类型底层结构与单线程 I/O 多路复用',
+        source: 'JavaGuide 5.0 · Redis',
         explanation: [
           'Redis 五大常用类型（String/List/Hash/Set/ZSet）底层按规模动态切换紧凑编码：如 SDS（预分配且 O(1) 获取长度、二进制安全）、listpack 紧凑内存布局、以及 ZSet 的哈希表 + 跳表（SkipList，支持 O(log n) 范围排名查询）。',
           '核心命令执行采用单线程模型避免了多线程锁竞争与上下文切换，配合纯内存访问与 epoll I/O 多路复用实现高吞吐；Redis 6.0 起引入多线程仅用于加速网络请求读写与协议解析，命令执行仍保持单线程原子性。',
         ],
-        prompts: 'SDS、跳表（SkipList）、紧凑列表（listpack）设计原因？Redis 快的核心因素与 6.0 多线程网络 I/O？',
+        prompts: 'ZSet 为什么用跳表而不用红黑树或 B+ 树？Redis 6.0 引入多线程后会破坏命令原子性吗？',
       },
       {
         key: 'bagu:redis-persistence',
         title: 'RDB 快照、AOF 日志与混合持久化',
+        source: 'JavaGuide 5.0 · Redis',
         explanation: [
           'RDB 在指定间隔通过 bgsave fork 子进程（利用 OS 写时复制 COW）生成紧凑二进制快照，恢复极快但宕机可能丢失最近一次快照后的数据；AOF 按写命令追加日志（appendfsync 可选 always / everysec / no），数据更完整但文件更大、重放较慢。',
           'Redis 4.0+ 支持混合持久化：AOF 重写时先将当前内存状态以 RDB 格式写入文件头部，再将重写期间的增量写命令以 AOF 格式追加尾部，兼顾快速重启与低数据丢失风险。',
         ],
-        prompts: 'bgsave fork 写时复制（COW）机制？AOF 三种刷盘策略与 AOF 重写流程？',
+        prompts: 'bgsave fork 期间父进程继续写数据会怎样（COW）？AOF 三种刷盘策略权衡？',
+      },
+      {
+        key: 'bagu:redis-eviction-expiration',
+        title: '过期键删除策略与内存淘汰策略',
+        source: 'JavaGuide 5.0 · Redis',
+        explanation: [
+          '过期删除采用“惰性删除（访问时发现过期再删，省 CPU 但可能残留冷数据）+ 定期删除（每隔周期随机抽查部分过期键清理）”组合，兼顾 CPU 与内存回收。',
+          '当内存触达 maxmemory 上限时触发 8 种淘汰策略：不淘汰直接报错（noeviction）、在设了过期时间或全量键中按 LRU / LFU / random 淘汰，以及 volatile-ttl（优先淘汰快过期的键）。',
+        ],
+        prompts: '惰性删除 + 定期删除组合仍有漏网过期键怎么办？Redis 的近似 LRU 与 LFU 淘汰有何区别？',
       },
       {
         key: 'bagu:redis-cache-anomalies',
         title: '缓存穿透、缓存击穿、缓存雪崩与双写一致性',
+        source: 'JavaGuide 5.0 · Redis',
         explanation: [
           '穿透（查库与缓存均不存在的非法 Key）：采用布隆过滤器前置拦截或缓存短 TTL 空值；击穿（单个热点 Key 过期瞬间大量请求打向 DB）：采用互斥锁重建或逻辑过期异步刷新；雪崩（大批 Key 同刻过期或节点宕机）：TTL 加随机抖动 + 多级缓存 + 集群高可用与熔断降级。',
           'Cache-Aside 旁路模式通常采用“先更新数据库，再删除缓存”（而非更新缓存，避免并发乱序覆盖及无效冷数据计算）；若需更强一致性，可结合 Canal 订阅 Binlog 异步删缓存与重试机制实现最终一致。',
         ],
-        prompts: '布隆过滤器 vs 空值缓存？互斥锁/逻辑过期？Cache-Aside 旁路缓存为什么是“先更库再删缓存”？',
+        prompts: '布隆过滤器为什么会有误判且不支持直接删除？Cache-Aside 为什么是“先更库再删缓存”？',
       },
       {
         key: 'bagu:redis-distributed-lock',
-        title: 'Redis 分布式锁与主从高可用（Sentinel / Cluster）',
+        title: 'Redis 分布式锁与高可用（主从 / 哨兵 / Cluster）',
+        source: 'JavaGuide 5.0 · Redis',
         explanation: [
-          '基础分布式锁使用 SET key uniqueVal NX PX ttl 保证加锁与超时原子性；解锁必须通过 Lua 脚本先校验 uniqueVal 归属再 DEL，防止业务超时锁自动释放后误删他人持有的锁。',
-          'Redisson 通过 WatchDog 看门狗后台定时续期解决业务执行时间超过锁 TTL 的问题；但在主从异步复制架构下若主节点加锁后未同步即宕机切从，仍存在锁丢失边界（强一致场景需结合数据库唯一约束/版本号或 ZooKeeper/etcd 兜底）。',
+          '基础分布式锁使用 SET key uniqueVal NX PX ttl 保证加锁与超时原子性；解锁必须通过 Lua 脚本先校验 uniqueVal 归属再 DEL，防止业务超时锁自动释放后误删他人持有的锁；Redisson WatchDog 通过后台定时续期应对长任务。',
+          '主从复制负责读写分离，哨兵（Sentinel）实现主节点故障监控与自动选主切换，Cluster 按 16384 个哈希槽分片实现水平扩容；注意主从异步复制下主节点写锁未同步即宕机仍存在锁丢失边界，强一致业务需结合 DB 唯一约束/乐观锁兜底。',
         ],
-        prompts: 'SET NX PX + Lua 校验唯一标识防误删？Redisson 看门狗续期与主从异步复制锁丢失边界？',
+        prompts: '解锁为什么要写 Lua 脚本？Redis Cluster 为什么设计 16384 个哈希槽而不是 65536？',
       },
     ],
   },
@@ -271,29 +413,154 @@ export const JAVA_BAGU_MODULES: BaguModule[] = [
       {
         key: 'bagu:spring-bean-lifecycle',
         title: 'IoC 容器、Bean 生命周期与三级缓存循环依赖',
+        source: 'JavaGuide 5.0 · Spring',
         explanation: [
-          'Bean 生命周期核心链路：扫描解析 BeanDefinition → 反射实例化 → 属性填充（依赖注入）→ Aware 接口回调 → BeanPostProcessor 前置处理 → InitializingBean / init-method 初始化 → BeanPostProcessor 后置处理（AOP 代理通常在此织入）→ 就绪使用 → 容器关闭销毁。',
-          'Spring 解决单例 setter/字段循环依赖借助三级缓存：一级存成品单例、二级存提前暴露的早期引用、三级存 ObjectFactory 工厂；使用三级而非二级缓存的核心目的是在需要 AOP 代理时延迟生成代理对象，保证循环依赖注入的仍是代理实例且无循环依赖时维持正常生命周期。',
+          'Bean 生命周期核心链路：解析 BeanDefinition → 反射实例化 → 属性填充（DI）→ Aware 接口回调 → BeanPostProcessor 前置处理 → InitializingBean / init-method 初始化 → BeanPostProcessor 后置处理（AOP 代理通常在此织入）→ 就绪使用 → 容器关闭销毁。',
+          'Spring 解决单例 setter/字段循环依赖借助三级缓存（singletonObjects / earlySingletonObjects / singletonFactories）；使用三级而非二级缓存的核心目的是在需要 AOP 代理时延迟生成代理对象，保证循环依赖注入的仍是代理实例且无循环依赖时维持正常生命周期。',
         ],
-        prompts: '实例化 → 属性填充 → Aware/BeanPostProcessor → 初始化 → 销毁？为什么二级缓存不够需要三级缓存（AOP 代理）？',
+        prompts: '为什么三级缓存不能简化为二级缓存？构造器注入循环依赖为什么无法被三级缓存解决（如何用 @Lazy 缓解）？',
       },
       {
         key: 'bagu:spring-aop-tx',
         title: 'Spring AOP 动态代理与 @Transactional 失效场景',
+        source: 'JavaGuide 5.0 · Spring',
         explanation: [
-          'Spring AOP 在运行期通过动态代理织入切面：JDK 动态代理基于接口（反射 InvocationHandler），CGLIB 通过字节码生成目标类子类（无法代理 final 类/方法）；Spring Boot 2.x 起默认倾向 CGLIB。',
+          'Spring AOP 在运行期通过动态代理织入切面：JDK 动态代理基于接口（InvocationHandler），CGLIB 通过字节码生成目标类子类（无法代理 final 类/方法）；Spring Boot 2.x 起默认倾向 CGLIB。',
           '@Transactional 底层依托 AOP 拦截器开启与提交事务，常见失效场景包括：同类内部方法直接 this 自调用（绕过代理对象）、方法非 public、异常被 try-catch 吞掉未抛出、抛出受检异常但未配置 rollbackFor = Exception.class，以及数据库引擎不支持事务。',
         ],
-        prompts: 'JDK 动态代理 vs CGLIB？同类内部自调用、非 public 方法、异常被吞或非 RuntimeException 导致事务失效？',
+        prompts: 'JDK 动态代理 vs CGLIB？请列举 5 种 @Transactional 事务失效场景及 7 种传播行为中常用的 3 种？',
       },
       {
         key: 'bagu:springboot-autoconfig',
         title: 'Spring Boot 自动装配原理与 MVC 请求链路',
+        source: 'JavaGuide 5.0 · Spring Boot',
         explanation: [
           '@SpringBootApplication 组合了 @EnableAutoConfiguration，启动时由 AutoConfigurationImportSelector 读取各 Starter jar 包下 META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports 中的候选配置类，再经 @ConditionalOnClass / @ConditionalOnMissingBean 等条件注解按需装配。',
           'Spring MVC 请求流程：客户端请求进入 DispatcherServlet → HandlerMapping 查处理器执行链 → HandlerAdapter 适配并调用 Controller（含参数解析与拦截器）→ 返回 ModelAndView 或经 HttpMessageConverter 序列化为 JSON 响应。',
         ],
-        prompts: '@SpringBootApplication → @EnableAutoConfiguration → AutoConfiguration.imports 按条件注解加载流程？',
+        prompts: 'Spring Boot 自动装配如何做到“引入 Starter 即可用”？Interceptor 拦截器与 Servlet Filter 过滤器的区别？',
+      },
+    ],
+  },
+  {
+    id: 'mq',
+    title: '消息队列（RocketMQ / Kafka）',
+    topics: [
+      {
+        key: 'bagu:mq-basics-models',
+        title: '消息队列三大核心作用与队列 / 发布订阅模型',
+        source: '本地 PDF · 消息队列常见面试题',
+        explanation: [
+          '消息队列的核心工程价值是“异步处理（缩短核心链路 RT）、服务解耦（下游按需订阅不侵入上游）、削峰填谷（缓冲秒杀突增流量保护脆弱数据库）”，同时需权衡引入中间件带来的系统可用性与一致性复杂度。',
+          '队列模型（点对点，如 RabbitMQ 借助 Exchange 路由）每条消息被单消费者竞争消费；发布/订阅模型（Topic + 分区/队列 + Consumer Group，如 RocketMQ、Kafka）支持同消息被多个消费组广播消费、组内按分区并行消费。',
+        ],
+        prompts: 'RocketMQ、Kafka、RabbitMQ 选型对比？Consumer Group 与 Partition 数量关系如何影响并发度？',
+      },
+      {
+        key: 'bagu:mq-no-loss',
+        title: '如何保证消息不丢失（生产 / 存储 / 消费三段保障）',
+        source: '本地 PDF · 消息队列常见面试题',
+        explanation: [
+          '生产阶段：开启同步发送确认或异步回调重试（Kafka 配置 acks=all + retries，RocketMQ 检查 SendStatus.SEND_OK），异常落本地消息表兜底。',
+          '存储与消费阶段：Broker 开启同步刷盘与主从同步复制（Kafka min.insync.replicas >= 2 + unclean.leader.election=false）；消费者务必关闭自动提交，在业务逻辑执行成功落库后再手动提交位点/ACK。',
+        ],
+        prompts: '消息在哪个环节最容易丢？Kafka acks=0 / 1 / all 分别代表什么语义？',
+      },
+      {
+        key: 'bagu:mq-idempotent',
+        title: '如何处理重复消费（消费端幂等性设计）',
+        source: '本地 PDF · 消息队列常见面试题',
+        explanation: [
+          '分布式网络抖动、消费者超时重平衡（Rebalance）或提交 ACK 前宕机都会触发“至少一次投递（At-Least-Once）”，因此消息重复在工程中不可避免，核心由消费端保障幂等。',
+          '常见落地手段：利用数据库唯一业务键（如 order_no 唯一索引防重复插单）、基于状态机乐观锁（UPDATE ... SET status=PAID WHERE id=? AND status=UNPAID）、或借助 Redis SET NX 记录已消费全局唯一 msgId/bizId。',
+        ],
+        prompts: '为什么 MQ 普遍只保证 At-Least-Once 而不靠框架包办 Exactly-Once？订单扣款消费如何做幂等？',
+      },
+      {
+        key: 'bagu:mq-order-backlog',
+        title: '顺序消息保障与海量消息积压应急处理',
+        source: '本地 PDF · 消息队列常见面试题',
+        explanation: [
+          '局部顺序消息方案：生产者将同一业务键（如同一 orderId）按哈希路由到同一个 Queue/Partition 保证 FIFO 存储，消费者对该队列采用单线程顺序消费（注意异常重试若重新入队可能打乱顺序）。',
+          '线上突发消息积压应对：先排查修复消费端 Bug/慢 SQL；若消费能力不足，紧急扩容消费者数量至等于分区数；若分区数本身是瓶颈，可临时新建多倍分区的新 Topic，用轻量转发消费者快速搬运消息并启动多倍新消费者并行消化。',
+        ],
+        prompts: '全局顺序和局部顺序的吞吐权衡？积压几千万条消息且分区数不够怎么紧急扩容消费？',
+      },
+      {
+        key: 'bagu:mq-transaction',
+        title: '事务消息（RocketMQ 半消息机制与回查）',
+        source: '本地 PDF · 消息队列常见面试题',
+        explanation: [
+          '解决“本地数据库更新成功与发 MQ 消息成功”原子性难题：RocketMQ 先发一条对消费者不可见的 Half（半）消息至 Broker → 执行本地数据库事务 → 根据结果向 Broker 提交 Commit（消息变可见）或 Rollback（丢弃）。',
+          '若生产者提交二次确认时宕机或超时，Broker 定时触发“事务状态回查”回调生产者接口查库确认最终态；另一种通用替代方案是“本地消息表 + 定时扫表补偿 / Canal 监听 Binlog 投递”。',
+        ],
+        prompts: 'RocketMQ 半消息的两阶段提交流程是什么？对比本地消息表方案各有什么优缺点？',
+      },
+      {
+        key: 'bagu:mq-kafka-fast',
+        title: 'Kafka / RocketMQ 底层存储为何如此之快',
+        source: '本地 PDF · 消息队列常见面试题',
+        explanation: [
+          '磁盘顺序写（Append-Only 日志段，速度接近内存随机写，消除机械盘磁头寻道）+ 充分利用操作系统 PageCache 页缓存，避免 JVM 堆内缓存 GC 压力。',
+          '零拷贝技术（Kafka 借助 Linux sendfile 直接从 PageCache 经 DMA 送往网卡缓冲区，减少 2 次 CPU 拷贝与 2 次用户/内核态切换；RocketMQ 采用 mmap 内存映射支撑 CommitLog 顺序写 + ConsumeQueue 逻辑索引）+ 批量压缩发送。',
+        ],
+        prompts: 'Kafka 零拷贝 sendfile 与 RocketMQ mmap 各自少了哪些内存拷贝？Kafka 为什么后来放弃了 ZooKeeper（KRaft）？',
+      },
+    ],
+  },
+  {
+    id: 'distributed',
+    title: '分布式系统与微服务',
+    topics: [
+      {
+        key: 'bagu:dist-cap-base',
+        title: 'CAP 定理与 BASE 理论（强一致 vs 最终一致）',
+        source: '本地 PDF · 分布式相关面试题汇总',
+        explanation: [
+          'CAP 指出分布式存储系统在发生网络分区（P 不可避免）时，只能在强一致性（C，所有节点同一时刻看到相同数据）与高可用性（A，每个非故障节点必返回非错响应）之间二选一（如 ZooKeeper/etcd 偏 CP，Eureka/Nacos AP 模式偏 AP）。',
+          'BASE 是对 CAP 中 AP 方案的工程延伸：基本可用（Basically Available，允许响应降级）、软状态（Soft State，允许中间异步态）与最终一致性（Eventually Consistent）。',
+        ],
+        prompts: '为什么说分布式系统中 P（分区容错）是必选项？CP 和 AP 注册中心在网络抖动时各自表现如何？',
+      },
+      {
+        key: 'bagu:dist-transaction',
+        title: '分布式事务方案对比（2PC/XA、TCC、Seata AT、最终一致）',
+        source: '本地 PDF · 分布式相关面试题汇总',
+        explanation: [
+          '2PC/XA（强一致刚性事务）：协调者分准备与提交两阶段控制各资源管理器，缺点是同步阻塞锁资源时间长、协调者单点风险高；Seata AT 属于改进型两阶段（一阶段提交本地事务并自动记录 undo_log，二阶段异常时按反向 SQL 补偿，对业务无侵入）。',
+          'TCC（Try-Confirm-Cancel）把资源预留与提交/回滚写进业务代码，性能高无数据库长锁但开发维护成本高且需处理空回滚、幂等与悬挂；高并发互联网场景最常用“MQ 事务消息 / 本地消息表 + 异步对账补偿”的最终一致性方案。',
+        ],
+        prompts: 'TCC 的空回滚、幂等和防悬挂分别指什么？电商下单扣库存、发积分你会选哪种分布式事务方案？',
+      },
+      {
+        key: 'bagu:dist-id-snowflake',
+        title: '分布式唯一 ID（UUID / 号段模式 / 雪花算法 Snowflake）',
+        source: '本地 PDF · 分布式相关面试题汇总',
+        explanation: [
+          'UUID 无序会导致 MySQL InnoDB 聚簇索引频繁页分裂且占空间大；数据库号段模式（如美团 Leaf-Segment）按批从 DB 领取区间缓存在内存，双 Buffer 异步预加载支撑极高 QPS。',
+          'Snowflake 雪花算法生成 64 位趋势递增整数（1 位符号 + 41 位毫秒时间戳 + 10 位机器 ID + 12 位毫秒内序列号），无中心依赖性能极高，但强依赖本机时钟——遇到时钟回拨需通过短暂自旋等待、备用工作节点 ID 或报错降级处理。',
+        ],
+        prompts: '为什么不用 UUID 做 InnoDB 主键？雪花算法 64 位如何划分，遇到服务器时钟回拨怎么办？',
+      },
+      {
+        key: 'bagu:dist-ratelimit-circuit',
+        title: '高并发限流算法与熔断降级（Sentinel / Hystrix）',
+        source: '本地 PDF · 分布式系统学习资料',
+        explanation: [
+          '四大经典限流算法：固定窗口（存在临界点双倍突发流量毛刺）、滑动窗口（细分时间格平滑临界问题）、漏桶（恒定速率流出平滑整形，不支持突发）与令牌桶（恒定放令牌、桶内可积攒余量允许适度突发，Guava RateLimiter / 网关常用）。',
+          '熔断器（Closed → Open → Half-Open 三态转换）在下游异常比例或慢调用比例超阈值时快速失败防雪崩；降级则在高峰期主动关闭非核心功能（如推荐/评价）保核心交易链路。',
+        ],
+        prompts: '漏桶与令牌桶的核心区别？分布式集群下如何用 Redis + Lua 实现全局滑动窗口/令牌桶限流？',
+      },
+      {
+        key: 'bagu:dist-consistent-hash',
+        title: '一致性哈希算法与虚拟节点数据倾斜优化',
+        source: '本地 PDF · 分布式相关面试题汇总',
+        explanation: [
+          '普通 hash(key) % N 在节点增删时几乎全部数据需重新映射引发缓存雪崩；一致性哈希将节点与 Key 同映射到 [0, 2^32 - 1] 哈希环上，顺时针寻找首个节点，扩缩容仅影响相邻区间的局部数据。',
+          '当物理节点较少时易在环上分布不均导致“数据倾斜”，工程上为每个物理节点映射数十至数百个虚拟节点（Virtual Nodes）均匀打散到哈希环上以均衡负载。',
+        ],
+        prompts: '一致性哈希相比普通取模哈希解决了什么问题？为什么必须引入虚拟节点？',
       },
     ],
   },
@@ -304,38 +571,62 @@ export const JAVA_BAGU_MODULES: BaguModule[] = [
       {
         key: 'bagu:net-tcp',
         title: 'TCP 三次握手、四次挥手与 TIME_WAIT',
+        source: '本地 PDF · 图解计算机网络',
         explanation: [
           '三次握手同步双方初始序列号（ISN）并验证双工收发能力，防止历史滞留的失效连接请求在服务端错误建立连接浪费资源；四次挥手因 TCP 全双工，被动方收到 FIN 后可能仍有待发数据，需将 ACK 与自身 FIN 拆为两次发送。',
           '主动关闭方进入 TIME_WAIT 并等待 2MSL（最大报文段生存时间），一是确保最后一次 ACK 丢失时能重传响应对端重发的 FIN，二是让本次连接的迟到报文在网络中自然消逝，不干扰后续复用同四元组的新连接。',
         ],
-        prompts: '为什么不能两次握手？TIME_WAIT 持续 2MSL 的两个原因？滑动窗口、流量控制与拥塞控制四阶段？',
+        prompts: '为什么不能两次握手？TIME_WAIT 持续 2MSL 的两个原因？TCP 拥塞控制四个阶段（慢启动/拥塞避免/快重传/快恢复）？',
       },
       {
         key: 'bagu:net-http-https',
         title: 'HTTP/1.1 → HTTP/2 → HTTP/3 演进与 HTTPS TLS 握手',
+        source: '本地 PDF · 图解计算机网络',
         explanation: [
           'HTTP/1.1 支持持久连接但存在应用层请求-响应队头阻塞；HTTP/2 引入二进制分帧与多路复用消除应用层阻塞，但单条 TCP 丢包仍造成传输层队头阻塞；HTTP/3 改用基于 UDP 的 QUIC 协议实现流间独立重传、0-RTT 建连与连接迁移。',
           'HTTPS 在传输层上叠加 TLS：握手期间服务端下发经 CA 私钥签名的数字证书（防中间人篡改公钥），双方借助非对称加密/ECDHE 密钥交换安全协商出临时对称会话密钥，后续业务数据采用高效对称加密传输。',
         ],
-        prompts: '队头阻塞如何逐代缓解？TLS 非对称加密协商对称会话密钥 + CA 数字证书防中间人原理？',
+        prompts: '队头阻塞如何逐代缓解？TLS 为什么握手用非对称加密而传输用对称加密？数字证书怎么防伪造？',
+      },
+      {
+        key: 'bagu:net-url-auth',
+        title: '从输入 URL 到页面展示全流程与 Cookie / Session / JWT',
+        source: '本地 PDF · 计算机网络核心知识总结',
+        explanation: [
+          '完整请求链路：DNS 分级解析（浏览器缓存→hosts→本地 DNS→根/顶级/权威域名服务器）→ TCP 三次握手（HTTPS 再走 TLS 握手）→ 发送 HTTP 请求 → 经反向代理/负载均衡到达业务服务 → 返回响应与浏览器解析渲染。',
+          'Cookie 存客户端随请求携带；Session 存服务端（分布式下需统一存 Redis 共享）；JWT（Header.Payload.Signature）将用户信息自包含并由服务端签名，无状态易横向扩展但存在未过期前难以主动吊销的边界（常配合短过期时间 + Refresh Token/黑名单）。',
+        ],
+        prompts: 'DNS 走 UDP 还是 TCP？JWT 相比 Session 的优缺点，如何处理 JWT 强制下线问题？',
       },
       {
         key: 'bagu:os-process-memory',
         title: '进程/线程/协程、IPC 通信与虚拟内存分页',
+        source: '本地 PDF · 图解操作系统',
         explanation: [
           '进程是操作系统资源分配的基本单位（拥有独立虚拟地址空间），线程是 CPU 调度的基本单位（共享进程内存但各拥独立栈与寄存器，切换开销显著低于进程）；协程在用户态调度，切换无需陷入内核。',
           '虚拟内存通过多级页表将进程虚拟地址映射到物理页框，配合快表 TLB 加速地址转换；访问未载入物理内存的页面触发缺页中断，内存满时按 LRU / Clock 等页面置换算法换出冷页。',
         ],
-        prompts: '上下文切换开销差异？管道/共享内存/Socket？页表、TLB、缺页中断与 LRU 页面置换？',
+        prompts: '进程间通信（管道/消息队列/共享内存/信号量/Socket）哪种最快？为什么需要多级页表和 TLB？',
+      },
+      {
+        key: 'bagu:os-deadlock',
+        title: '死锁四个必要条件与预防 / 避免 / 检测策略',
+        source: '本地 PDF · 操作系统核心知识总结',
+        explanation: [
+          '死锁产生的四个必要条件缺一不可：互斥条件、占有且等待（请求与保持）、不可剥夺条件、循环等待条件。',
+          '工程中最实用的预防手段是破坏“循环等待”——对所有待加锁资源规定全局统一顺序（如按 userId 升序加锁）；破坏“占有且等待”可采用一次性申请全部资源或带超时释放的 tryLock；理论上的动态避免算法代表为银行家算法。',
+        ],
+        prompts: '死锁四个必要条件是什么？在 Java 业务代码和 MySQL 事务中分别怎么预防和排查死锁？',
       },
       {
         key: 'bagu:os-epoll',
-        title: 'Linux I/O 模型与 select / poll / epoll',
+        title: 'Linux 五种 I/O 模型、epoll 原理与零拷贝',
+        source: '本地 PDF · 图解操作系统',
         explanation: [
           'select/poll 每次调用需将全部监控 fd 集合从用户态拷贝到内核态并线性轮询 O(n) 检查就绪状态（select 还受 FD_SETSIZE=1024 限制）；epoll 在内核用红黑树长期维护注册的 fd 集合，并通过事件回调将就绪 fd 挂入双链表，epoll_wait 仅返回活跃连接（O(活跃数)）。',
-          'epoll 支持水平触发（LT，默认：只要缓冲区有未读数据就持续通知，编程容错高）与边缘触发（ET：仅在状态变化瞬间通知一次，需配合非阻塞 I/O 循环读写至 EAGAIN，减少系统调用次数）。',
+          'epoll 支持水平触发（LT，默认：缓冲区只要有数据就持续通知）与边缘触发（ET：仅状态变化瞬间通知一次，需配非阻塞 I/O 循环读写至 EAGAIN）；传统文件网络传输需 4 次上下文切换与 4 次数据拷贝，零拷贝（mmap+write 或 sendfile+SG-DMA）可消除 CPU 参与的冗余拷贝。',
         ],
-        prompts: 'epoll 红黑树 + 就绪链表为什么在大连接低活跃下更高效？LT（水平触发）与 ET（边缘触发）区别？',
+        prompts: 'epoll 红黑树 + 就绪链表为什么在大连接低活跃下更高效？LT 与 ET 区别？零拷贝省掉了哪几次拷贝？',
       },
     ],
   },
@@ -352,7 +643,7 @@ export const BAGU_TOPIC_BY_KEY: Record<string, BaguTopic> = Object.fromEntries(
 export const STUDY_CONTENT_TEMPLATES: QuickTemplate[] = [
   {
     id: 'study-daily',
-    label: '+ CodeTop+八股标准框架',
+    label: '+ CodeTop+八股框架',
     content:
       '【CodeTop 高频刷题】\n- \n\n【Java 八股复习】\n- \n\n【项目 / 源码补充】\n- ',
   },

@@ -366,28 +366,15 @@ function Dashboard({ session }: DashboardProps) {
     })
   }
 
-  function handleRecordRoundToDaily(
-    slashedAlgos: AlgoProblem[],
-    slashedBagus: BaguTopic[],
-  ) {
+  function handleRecordRoundToDaily(slashedBagus: BaguTopic[]) {
     setDraft((prev) => {
-      const newAlgoIds: string[] = []
       const newTopicIds: string[] = []
       const appendedLines: string[] = []
-
-      for (const problem of slashedAlgos) {
-        if (!prev.solved_problem_ids.includes(problem.key)) {
-          newAlgoIds.push(problem.key)
-          appendedLines.push(
-            `- [速刷已斩·CodeTop] LC ${problem.lcNumber}. ${problem.title}（${problem.difficulty}）`,
-          )
-        }
-      }
 
       for (const topic of slashedBagus) {
         if (!prev.studied_topic_ids.includes(topic.key)) {
           newTopicIds.push(topic.key)
-          appendedLines.push(`- [速刷已斩·Java八股] ${topic.title}`)
+          appendedLines.push(`- [八股速刷已斩] ${topic.title}`)
         }
       }
 
@@ -399,8 +386,6 @@ function Dashboard({ session }: DashboardProps) {
 
       return {
         ...prev,
-        problems_solved: prev.problems_solved + newAlgoIds.length,
-        solved_problem_ids: [...prev.solved_problem_ids, ...newAlgoIds],
         studied_topic_ids: [...prev.studied_topic_ids, ...newTopicIds],
         study_content: nextContent,
       }
@@ -455,39 +440,39 @@ function Dashboard({ session }: DashboardProps) {
       <nav className="main-tabs" aria-label="功能视图切换">
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'daily' ? 'tab-btn-active' : ''}`}
-          onClick={() => handleTabChange('daily')}
-        >
-          每日记录与历史
-          {isDirty && <span className="tab-dot" aria-hidden="true" />}
-        </button>
-        <button
-          type="button"
           className={`tab-btn ${activeTab === 'carl' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('carl')}
         >
-          CodeTop 高频题单
-        </button>
-        <button
-          type="button"
-          className={`tab-btn tab-btn-flash ${activeTab === 'flash' ? 'tab-btn-flash-active' : ''}`}
-          onClick={() => handleTabChange('flash')}
-        >
-          ⚡ 速刷模式
+          CodeTop 题单
         </button>
         <button
           type="button"
           className={`tab-btn ${activeTab === 'bagu' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('bagu')}
         >
-          Java 后端八股清单
+          Java 八股
+        </button>
+        <button
+          type="button"
+          className={`tab-btn tab-btn-flash ${activeTab === 'flash' ? 'tab-btn-flash-active' : ''}`}
+          onClick={() => handleTabChange('flash')}
+        >
+          ⚡ 八股速刷
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${activeTab === 'daily' ? 'tab-btn-active' : ''}`}
+          onClick={() => handleTabChange('daily')}
+        >
+          每日打卡
+          {isDirty && <span className="tab-dot" aria-hidden="true" />}
         </button>
         <button
           type="button"
           className={`tab-btn ${activeTab === 'projects' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('projects')}
         >
-          实习项目跟进 / 面试复盘
+          实习项目
         </button>
       </nav>
 
@@ -541,7 +526,7 @@ function Dashboard({ session }: DashboardProps) {
             onDraftChange={handleDraftChange}
             onRemoveProblemTag={handleRemoveProblemTag}
             onRemoveTopicTag={handleRemoveTopicTag}
-            onJumpTab={(tab) => setActiveTab(tab)}
+            onJumpTab={(tab) => handleTabChange(tab)}
             onSave={handleSave}
           />
           <HistoryList
@@ -609,20 +594,6 @@ function Dashboard({ session }: DashboardProps) {
       >
         <button
           type="button"
-          className={`mobile-nav-btn ${activeTab === 'daily' ? 'mobile-nav-btn-active' : ''}`}
-          onClick={() => handleTabChange('daily')}
-        >
-          <span className="mobile-nav-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
-            </svg>
-            {isDirty && <span className="mobile-nav-dot" />}
-          </span>
-          <span>打卡</span>
-        </button>
-
-        <button
-          type="button"
           className={`mobile-nav-btn ${activeTab === 'carl' ? 'mobile-nav-btn-active' : ''}`}
           onClick={() => handleTabChange('carl')}
         >
@@ -632,6 +603,19 @@ function Dashboard({ session }: DashboardProps) {
             </svg>
           </span>
           <span>题单</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-btn ${activeTab === 'bagu' ? 'mobile-nav-btn-active' : ''}`}
+          onClick={() => handleTabChange('bagu')}
+        >
+          <span className="mobile-nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            </svg>
+          </span>
+          <span>八股</span>
         </button>
 
         <button
@@ -649,15 +633,16 @@ function Dashboard({ session }: DashboardProps) {
 
         <button
           type="button"
-          className={`mobile-nav-btn ${activeTab === 'bagu' ? 'mobile-nav-btn-active' : ''}`}
-          onClick={() => handleTabChange('bagu')}
+          className={`mobile-nav-btn ${activeTab === 'daily' ? 'mobile-nav-btn-active' : ''}`}
+          onClick={() => handleTabChange('daily')}
         >
           <span className="mobile-nav-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+              <path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
             </svg>
+            {isDirty && <span className="mobile-nav-dot" />}
           </span>
-          <span>八股</span>
+          <span>打卡</span>
         </button>
 
         <button

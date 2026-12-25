@@ -3111,3 +3111,164 @@
     font-size: 0.78rem;
   }
 }
+
+/* CodeTop Rank Badge + Big-Card Check-In Layout */
+.rank-tag {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.checkin-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.big-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.big-card-kicker {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  color: var(--primary);
+  margin-bottom: 2px;
+}
+
+.big-card-counter {
+  background: linear-gradient(160deg, var(--surface) 0%, var(--surface-subtle) 100%);
+}
+
+.big-date-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.big-date-input {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.big-counter-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.big-counter-display {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.big-counter-label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.big-counter-number-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.big-counter-input {
+  width: 96px;
+  text-align: center;
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1.1;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.big-counter-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.big-counter-unit {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.quick-delta-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.delta-btn {
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.delta-btn:hover {
+  border-color: var(--primary);
+}
+
+.delta-btn-plus {
+  background: rgba(31, 94, 255, 0.08);
+  border-color: rgba(31, 94, 255, 0.24);
+  color: var(--primary);
+}
+
+.big-card-footer-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.big-save-btn {
+  width: 100%;
+  min-height: 46px;
+  font-size: 0.98rem;
+}
+
+@media (max-width: 640px) {
+  .big-date-input {
+    flex: 1;
+    font-size: 16px;
+  }
+
+  .big-counter-input {
+    font-size: 1.85rem;
+    width: 84px;
+  }
+}

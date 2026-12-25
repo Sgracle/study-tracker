@@ -162,7 +162,12 @@ export function BaguChecklist({
                     >
                       <div className="bagu-top-row">
                         <div className="bagu-main">
-                          <strong className="bagu-title">{topic.title}</strong>
+                          <div className="badge-group">
+                            <strong className="bagu-title">{topic.title}</strong>
+                            {topic.source && (
+                              <span className="badge badge-count">{topic.source}</span>
+                            )}
+                          </div>
                           <p className="bagu-prompts">自测追问：{topic.prompts}</p>
                         </div>
 

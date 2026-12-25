@@ -138,11 +138,13 @@ export function CarlRoadmap({
         <div>
           <h2>
             {trackMode === 'codetop'
-              ? 'CodeTop 后端面试高频题单'
+              ? 'CodeTop 官网高频 Top 100 题单'
               : '《代码随想录》系统刷题清单'}
           </h2>
           <p className="muted">
-            每题均含随想录风格详细讲解（核心直觉、步骤拆解、高频易错点）与逐行注释 Java 答案；两份题单共享同题号云端进度。
+            {trackMode === 'codetop'
+              ? '同步 codetop.cc 面试考频排序前 100 题，每题含随想录精讲、原理动图与逐行注释 Java 答案。'
+              : '按章节系统刷题，两份题单共享同题号云端进度，零重复打卡。'}
           </p>
         </div>
 
@@ -152,7 +154,7 @@ export function CarlRoadmap({
             className={`seg-btn ${trackMode === 'codetop' ? 'seg-btn-active' : ''}`}
             onClick={() => handleTrackSwitch('codetop')}
           >
-            CodeTop 高频（主推）
+            CodeTop Top 100
           </button>
           <button
             type="button"
@@ -295,6 +297,9 @@ export function CarlRoadmap({
                     >
                       <div className="problem-top-row">
                         <div className="problem-info">
+                          {trackMode === 'codetop' && problem.codetopRank && (
+                            <span className="rank-tag">#{problem.codetopRank}</span>
+                          )}
                           <span
                             className={`diff-tag ${
                               problem.difficulty === '简单'
@@ -306,7 +311,7 @@ export function CarlRoadmap({
                           >
                             {problem.difficulty}
                           </span>
-                          {trackMode === 'codetop' && problem.frequency && (
+                          {trackMode === 'codetop' && problem.codetopFreq && (
                             <span
                               className={`freq-tag ${
                                 problem.frequency === '极高频'
@@ -314,7 +319,7 @@ export function CarlRoadmap({
                                   : 'freq-normal'
                               }`}
                             >
-                              {problem.frequency}
+                              考频 {problem.codetopFreq}
                             </span>
                           )}
                           <a
@@ -323,7 +328,9 @@ export function CarlRoadmap({
                             rel="noreferrer"
                             className="problem-link"
                           >
-                            LC {problem.lcNumber}. {problem.title} ↗
+                            {problem.lcNumber === 'offer22'
+                              ? `${problem.title} ↗`
+                              : `LC ${problem.lcNumber}. ${problem.title} ↗`}
                           </a>
                         </div>
 

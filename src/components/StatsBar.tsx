@@ -30,12 +30,12 @@ export function StatsBar({ logs, progressMap }: StatsBarProps) {
       </article>
 
       <article className="card stat-card">
-        <span className="stat-label">CodeTop 高频进度</span>
+        <span className="stat-label">CodeTop Top 100</span>
         <strong className="stat-value">
           {codetopSolvedCount}
           <span className="stat-total"> / {ALL_CODETOP_PROBLEMS.length}</span>
         </strong>
-        <span className="stat-unit">后端高频题单已刷</span>
+        <span className="stat-unit">官网考频前 100 已刷</span>
       </article>
 
       <article className="card stat-card">
