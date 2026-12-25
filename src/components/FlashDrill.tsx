@@ -6,6 +6,8 @@ import {
   JAVA_BAGU_MODULES,
 } from '../data/curriculum'
 import type { AlgoProblem, BaguTopic } from '../data/curriculum'
+import { loadProblemAnimation } from '../data/animations'
+import type { ProblemAnimation } from '../data/animations'
 import { loadSolutionDetail } from '../data/solutions'
 import type { SolutionDetail } from '../data/solutions'
 import type {
@@ -13,6 +15,7 @@ import type {
   ProgressMap,
   ProgressStatus,
 } from '../types/dailyLog'
+import { AlgoVisualizer } from './AlgoVisualizer'
 
 interface FlashDrillProps {
   activeDate: string
@@ -153,7 +156,9 @@ export function FlashDrill({
   const [cursor, setCursor] = useState<number>(0)
   const [revealed, setRevealed] = useState<boolean>(false)
   const [showJavaCode, setShowJavaCode] = useState<boolean>(false)
+  const [showAnim, setShowAnim] = useState<boolean>(true)
   const [solutionCache, setSolutionCache] = useState<Record<string, SolutionDetail>>({})
+  const [animCache, setAnimCache] = useState<Record<string, ProblemAnimation>>({})
   const [copiedCode, setCopiedCode] = useState<boolean>(false)
 
   // Swipe physics state
@@ -188,24 +193,32 @@ export function FlashDrill({
   const nextCard = deck[cursor + 1] ?? null
   const isRoundFinished = deck.length > 0 && cursor >= deck.length
 
-  // Preload solutions for current and next algorithm card so flipping is instant
+  // Preload solutions & animations for current and next algorithm card so flipping is instant
   useEffect(() => {
     const lcNumbers = [currentCard?.algo?.lcNumber, nextCard?.algo?.lcNumber].filter(
-      (num): num is string => Boolean(num && !solutionCache[num]),
+      (num): num is string => Boolean(num),
     )
     if (lcNumbers.length === 0) return
 
     let active = true
     for (const lcNum of lcNumbers) {
-      void loadSolutionDetail(lcNum).then((detail) => {
-        if (!active || !detail) return
-        setSolutionCache((prev) => ({ ...prev, [lcNum]: detail }))
-      })
+      if (!solutionCache[lcNum]) {
+        void loadSolutionDetail(lcNum).then((detail) => {
+          if (!active || !detail) return
+          setSolutionCache((prev) => ({ ...prev, [lcNum]: detail }))
+        })
+      }
+      if (!animCache[lcNum]) {
+        void loadProblemAnimation(lcNum).then((anim) => {
+          if (!active || !anim) return
+          setAnimCache((prev) => ({ ...prev, [lcNum]: anim }))
+        })
+      }
     }
     return () => {
       active = false
     }
-  }, [currentCard, nextCard, solutionCache])
+  }, [animCache, currentCard, nextCard, solutionCache])
 
   const startNewRound = useCallback(
     (nextPool: PoolMode, nextSize: number, nextUnmasteredFirst: boolean) => {
@@ -319,8 +332,8 @@ export function FlashDrill({
   function handlePointerDown(event: ReactPointerEvent<HTMLElement>) {
     if (exitDir || !currentCard) return
     const target = event.target as HTMLElement | null
-    // Ignore gestures starting on interactive controls or scrollable code blocks
-    if (target?.closest('button, a, pre, code, input')) {
+    // Ignore gestures starting on interactive controls, scrollable code blocks, or visualizers
+    if (target?.closest('button, a, pre, code, input, .viz-shell')) {
       return
     }
     gestureRef.current = {
@@ -431,6 +444,9 @@ export function FlashDrill({
     totalInDeck > 0 ? Math.min(100, Math.round((cursor / totalInDeck) * 100)) : 0
   const activeSolution = currentCard?.algo
     ? solutionCache[currentCard.algo.lcNumber]
+    : undefined
+  const activeAnimation = currentCard?.algo
+    ? animCache[currentCard.algo.lcNumber]
     : undefined
   const busy = Boolean(exitDir || (currentCard && updatingKey === currentCard.key))
 
@@ -731,6 +747,27 @@ export function FlashDrill({
                         </div>
                       ) : currentCard.algo ? (
                         <div className="pop-explain-panel">
+                          {activeAnimation && (
+                            <div className="pop-anim-section">
+                              <div className="pop-code-controls">
+                                <button
+                                  type="button"
+                                  className="pop-code-btn"
+                                  onClick={() => setShowAnim((prev) => !prev)}
+                                >
+                                  {showAnim ? '收起原理动图' : '展开原理动图'}
+                                </button>
+                              </div>
+                              {showAnim && (
+                                <AlgoVisualizer
+                                  key={currentCard.uid}
+                                  animation={activeAnimation}
+                                  variant="pop"
+                                />
+                              )}
+                            </div>
+                          )}
+
                           <span className="pop-section-tag">一、核心直觉</span>
                           <p className="pop-explain-p">
                             {activeSolution

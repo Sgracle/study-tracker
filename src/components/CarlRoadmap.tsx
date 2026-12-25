@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { CARL_CHAPTERS, CODETOP_GROUPS } from '../data/curriculum'
 import type { AlgoProblem } from '../data/curriculum'
+import { loadProblemAnimation } from '../data/animations'
+import type { ProblemAnimation } from '../data/animations'
 import { loadAllSolutions, loadSolutionDetail } from '../data/solutions'
 import type { SolutionDetail } from '../data/solutions'
 import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
+import { AlgoVisualizer } from './AlgoVisualizer'
 
 interface CarlRoadmapProps {
   activeDate: string
@@ -20,7 +23,7 @@ interface CarlRoadmapProps {
 
 type TrackMode = 'codetop' | 'carl'
 type StatusFilter = 'all' | 'todo' | 'done' | 'review'
-type DetailTab = 'guide' | 'code'
+type DetailTab = 'guide' | 'anim' | 'code'
 
 export function CarlRoadmap({
   activeDate,
@@ -40,6 +43,7 @@ export function CarlRoadmap({
   const [expandAll, setExpandAll] = useState(false)
   const [detailTabs, setDetailTabs] = useState<Record<string, DetailTab>>({})
   const [solutions, setSolutions] = useState<Record<string, SolutionDetail>>({})
+  const [animations, setAnimations] = useState<Record<string, ProblemAnimation>>({})
   const [loadingKeys, setLoadingKeys] = useState<Record<string, boolean>>({})
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
@@ -63,13 +67,22 @@ export function CarlRoadmap({
     return expandAll || Boolean(expandedKeys[key])
   }
 
-  async function ensureSolutionLoaded(lcNumber: string) {
-    if (solutions[lcNumber] || loadingKeys[lcNumber]) return
+  async function ensureAssetsLoaded(lcNumber: string) {
+    const needSol = !solutions[lcNumber]
+    const needAnim = !animations[lcNumber]
+    if ((!needSol && !needAnim) || loadingKeys[lcNumber]) return
+
     setLoadingKeys((prev) => ({ ...prev, [lcNumber]: true }))
     try {
-      const detail = await loadSolutionDetail(lcNumber)
+      const [detail, anim] = await Promise.all([
+        needSol ? loadSolutionDetail(lcNumber) : Promise.resolve(null),
+        needAnim ? loadProblemAnimation(lcNumber) : Promise.resolve(null),
+      ])
       if (detail) {
         setSolutions((prev) => ({ ...prev, [lcNumber]: detail }))
+      }
+      if (anim) {
+        setAnimations((prev) => ({ ...prev, [lcNumber]: anim }))
       }
     } finally {
       setLoadingKeys((prev) => ({ ...prev, [lcNumber]: false }))
@@ -94,7 +107,7 @@ export function CarlRoadmap({
       setDetailTabs((prev) => ({ ...prev, [problem.key]: preferredTab }))
     }
     setExpandedKeys((prev) => ({ ...prev, [problem.key]: true }))
-    await ensureSolutionLoaded(problem.lcNumber)
+    await ensureAssetsLoaded(problem.lcNumber)
   }
 
   async function handleToggleExpandAll() {
@@ -266,6 +279,7 @@ export function CarlRoadmap({
                   const expanded = isExpanded(problem.key)
                   const activeDetailTab = detailTabs[problem.key] ?? 'guide'
                   const detail = solutions[problem.lcNumber]
+                  const anim = animations[problem.lcNumber]
                   const isLoadingDetail = Boolean(loadingKeys[problem.lcNumber])
 
                   return (
@@ -326,6 +340,20 @@ export function CarlRoadmap({
                             {expanded && activeDetailTab === 'guide'
                               ? '收起精讲'
                               : '随想录精讲'}
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`mini-btn ${
+                              expanded && activeDetailTab === 'anim'
+                                ? 'mini-btn-explain-open'
+                                : ''
+                            }`}
+                            onClick={() => void toggleExplain(problem, 'anim')}
+                          >
+                            {expanded && activeDetailTab === 'anim'
+                              ? '收起动图'
+                              : '动图演示'}
                           </button>
 
                           <button
@@ -410,7 +438,22 @@ export function CarlRoadmap({
                                   }))
                                 }
                               >
-                                随想录风格精讲
+                                随想录精讲
+                              </button>
+                              <button
+                                type="button"
+                                className={`seg-btn ${
+                                  activeDetailTab === 'anim' ? 'seg-btn-active' : ''
+                                }`}
+                                onClick={() => {
+                                  setDetailTabs((prev) => ({
+                                    ...prev,
+                                    [problem.key]: 'anim',
+                                  }))
+                                  void ensureAssetsLoaded(problem.lcNumber)
+                                }}
+                              >
+                                动图演示
                               </button>
                               <button
                                 type="button"
@@ -424,7 +467,7 @@ export function CarlRoadmap({
                                   }))
                                 }
                               >
-                                Java 逐行注释答案
+                                Java 注释答案
                               </button>
                             </div>
 
@@ -441,7 +484,16 @@ export function CarlRoadmap({
                             )}
                           </div>
 
-                          {isLoadingDetail || !detail ? (
+                          {activeDetailTab === 'anim' ? (
+                            anim ? (
+                              <AlgoVisualizer
+                                key={problem.key}
+                                animation={anim}
+                              />
+                            ) : (
+                              <p className="muted">正在加载原理动画演示...</p>
+                            )
+                          ) : isLoadingDetail || !detail ? (
                             <p className="muted">正在加载精讲与注释代码...</p>
                           ) : activeDetailTab === 'guide' ? (
                             <div className="guide-sections">

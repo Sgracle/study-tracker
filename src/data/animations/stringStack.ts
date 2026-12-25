@@ -1,0 +1,1186 @@
+import type { AnimationRecord } from './types'
+
+export const STRING_STACK_ANIMATIONS: AnimationRecord = {
+  '20': {
+    example: 's = "({[]})"',
+    frames: [
+      {
+        kind: 'stack',
+        caption: '读入左括号 "("，直接压入栈中等待后续右括号匹配。',
+        input: { items: ['(', '{', '[', ']', '}', ')'], activeIndex: 0 },
+        stackLabel: '括号栈（底 → 顶）',
+        stackItems: [{ label: '(', tone: 'active' }],
+        aux: ['左括号直接入栈'],
+      },
+      {
+        kind: 'stack',
+        caption: '继续读入 "{" 与 "["，依次压栈；栈顶 "[" 为最近未闭合左括号。',
+        input: { items: ['(', '{', '[', ']', '}', ')'], activeIndex: 2 },
+        stackLabel: '括号栈（底 → 顶）',
+        stackItems: [{ label: '(' }, { label: '{' }, { label: '[', tone: 'active' }],
+        aux: ['后入先出（LIFO）对应由内向外闭合'],
+      },
+      {
+        kind: 'stack',
+        caption: '读入 "]"，与栈顶 "[" 匹配成功，弹出 "["。',
+        input: { items: ['(', '{', '[', ']', '}', ')'], activeIndex: 3 },
+        stackLabel: '括号栈（底 → 顶）',
+        stackItems: [{ label: '(' }, { label: '{', tone: 'done' }],
+        aux: ['匹配成功: "[" 与 "]"', '弹出栈顶 "["'],
+      },
+      {
+        kind: 'stack',
+        caption: '读入 "}"，与栈顶 "{" 匹配成功，弹出 "{"。',
+        input: { items: ['(', '{', '[', ']', '}', ')'], activeIndex: 4 },
+        stackLabel: '括号栈（底 → 顶）',
+        stackItems: [{ label: '(', tone: 'done' }],
+        aux: ['匹配成功: "{" 与 "}"', '弹出栈顶 "{"'],
+      },
+      {
+        kind: 'stack',
+        caption: '读入 ")" 弹出 "("；遍历结束且栈为空，返回 true。',
+        input: { items: ['(', '{', '[', ']', '}', ')'], activeIndex: 5 },
+        stackLabel: '括号栈（底 → 顶）',
+        stackItems: [],
+        aux: ['栈为空 → 所有括号均合法闭合', '结果: true'],
+      },
+    ],
+  },
+
+  '415': {
+    example: 'num1 = "456", num2 = "77"',
+    frames: [
+      {
+        kind: 'array',
+        caption: '从两字符串末尾对齐相加：6 + 7 + 0 = 13，本位记 3，进位 carry = 1。',
+        values: ['4', '5', '6', '+', '7', '7'],
+        pointers: [
+          { index: 2, label: 'i', color: 'lime' },
+          { index: 5, label: 'j', color: 'cyan' },
+        ],
+        highlights: [
+          { index: 2, tone: 'active' },
+          { index: 3, tone: 'muted' },
+          { index: 5, tone: 'active' },
+        ],
+        aux: ['sum = 6 + 7 + 0 = 13', 'carry = 1', '低位累加 res = "3"'],
+      },
+      {
+        kind: 'array',
+        caption: '双指针左移一位：5 + 7 + carry(1) = 13，本位记 3，进位 carry = 1。',
+        values: ['4', '5', '6', '+', '7', '7'],
+        pointers: [
+          { index: 1, label: 'i', color: 'lime' },
+          { index: 4, label: 'j', color: 'cyan' },
+        ],
+        highlights: [
+          { index: 1, tone: 'active' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'muted' },
+          { index: 4, tone: 'active' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['sum = 5 + 7 + 1 = 13', 'carry = 1', '低位累加 res = "33"'],
+      },
+      {
+        kind: 'array',
+        caption: 'j 已越界补 0，计算 4 + 0 + carry(1) = 5，本位记 5，carry 归 0。',
+        values: ['4', '5', '6', '+', '7', '7'],
+        pointers: [{ index: 0, label: 'i', color: 'lime' }],
+        highlights: [
+          { index: 0, tone: 'active' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'muted' },
+          { index: 4, tone: 'done' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['j < 0 按 0 补齐', 'sum = 4 + 0 + 1 = 5', 'carry = 0'],
+      },
+      {
+        kind: 'array',
+        caption: '两指针均越界且 carry = 0，将累加结果反转得到最终和 "533"。',
+        values: ['5', '3', '3'],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+        ],
+        aux: ['reverse("335") = "533"', '时间 O(max(m, n))'],
+      },
+    ],
+  },
+
+  '232': {
+    example: 'push(1), push(2), peek(), pop(), push(3)',
+    frames: [
+      {
+        kind: 'stack',
+        caption: '执行 push(1)：直接压入输入栈 inStack。',
+        input: { items: ['push(1)', 'push(2)', 'peek()', 'pop()', 'push(3)'], activeIndex: 0 },
+        stackLabel: 'inStack（输入栈）',
+        stackItems: [{ label: '1', tone: 'active' }],
+        aux: ['outStack: []'],
+      },
+      {
+        kind: 'stack',
+        caption: '执行 push(2)：继续压入输入栈 inStack，此时栈顶为后入元素 2。',
+        input: { items: ['push(1)', 'push(2)', 'peek()', 'pop()', 'push(3)'], activeIndex: 1 },
+        stackLabel: 'inStack（输入栈）',
+        stackItems: [{ label: '1' }, { label: '2', tone: 'active' }],
+        aux: ['outStack: []'],
+      },
+      {
+        kind: 'stack',
+        caption: '执行 peek()：outStack 为空，将 inStack 全部弹出并压入 outStack，队首 1 升至栈顶。',
+        input: { items: ['push(1)', 'push(2)', 'peek()', 'pop()', 'push(3)'], activeIndex: 2 },
+        stackLabel: 'outStack（输出栈）',
+        stackItems: [{ label: '2' }, { label: '1', tone: 'done' }],
+        aux: ['inStack: []', '倾倒完成，peek() 返回栈顶 1'],
+      },
+      {
+        kind: 'stack',
+        caption: '执行 pop()：outStack 非空，直接弹出栈顶 1，保持先进先出语义。',
+        input: { items: ['push(1)', 'push(2)', 'peek()', 'pop()', 'push(3)'], activeIndex: 3 },
+        stackLabel: 'outStack（输出栈）',
+        stackItems: [{ label: '2', tone: 'done' }],
+        aux: ['inStack: []', 'pop() 返回 1（均摊 O(1)）'],
+      },
+      {
+        kind: 'stack',
+        caption: '执行 push(3)：新元素写入 inStack，不干扰 outStack 中已有队首 2。',
+        input: { items: ['push(1)', 'push(2)', 'peek()', 'pop()', 'push(3)'], activeIndex: 4 },
+        stackLabel: 'outStack（输出栈）',
+        stackItems: [{ label: '2', tone: 'done' }],
+        aux: ['inStack: [3]', '仅当 outStack 为空时才再次倾倒'],
+      },
+    ],
+  },
+
+  '155': {
+    example: 'push(-2), push(0), push(-3), getMin(), pop()',
+    frames: [
+      {
+        kind: 'stack',
+        caption: 'push(-2)：压入值 -2，同时记录截至当前位置的最小值 -2。',
+        input: { items: ['push(-2)', 'push(0)', 'push(-3)', 'getMin()', 'pop()'], activeIndex: 0 },
+        stackLabel: '数据栈（值 | 当前前缀最小值）',
+        stackItems: [{ label: '-2 | min:-2', tone: 'active' }],
+        aux: ['当前最小值 = -2'],
+      },
+      {
+        kind: 'stack',
+        caption: 'push(0)：min(0, -2) = -2，将二元组 (0, -2) 压栈。',
+        input: { items: ['push(-2)', 'push(0)', 'push(-3)', 'getMin()', 'pop()'], activeIndex: 1 },
+        stackLabel: '数据栈（值 | 当前前缀最小值）',
+        stackItems: [{ label: '-2 | min:-2' }, { label: '0 | min:-2', tone: 'active' }],
+        aux: ['min(0, -2) = -2'],
+      },
+      {
+        kind: 'stack',
+        caption: 'push(-3)：min(-3, -2) = -3，最小值更新为 -3 并随元素一同入栈。',
+        input: { items: ['push(-2)', 'push(0)', 'push(-3)', 'getMin()', 'pop()'], activeIndex: 2 },
+        stackLabel: '数据栈（值 | 当前前缀最小值）',
+        stackItems: [
+          { label: '-2 | min:-2' },
+          { label: '0 | min:-2' },
+          { label: '-3 | min:-3', tone: 'active' },
+        ],
+        aux: ['min(-3, -2) = -3'],
+      },
+      {
+        kind: 'stack',
+        caption: 'getMin()：直接读取栈顶记录的最小值 -3，时间复杂度 O(1)。',
+        input: { items: ['push(-2)', 'push(0)', 'push(-3)', 'getMin()', 'pop()'], activeIndex: 3 },
+        stackLabel: '数据栈（值 | 当前前缀最小值）',
+        stackItems: [
+          { label: '-2 | min:-2' },
+          { label: '0 | min:-2' },
+          { label: '-3 | min:-3', tone: 'done' },
+        ],
+        aux: ['getMin() 返回 -3'],
+      },
+      {
+        kind: 'stack',
+        caption: 'pop()：弹出 (-3, -3)，新栈顶自然恢复历史最小值 -2。',
+        input: { items: ['push(-2)', 'push(0)', 'push(-3)', 'getMin()', 'pop()'], activeIndex: 4 },
+        stackLabel: '数据栈（值 | 当前前缀最小值）',
+        stackItems: [{ label: '-2 | min:-2' }, { label: '0 | min:-2', tone: 'done' }],
+        aux: ['弹出 -3 后，getMin() 自动回退为 -2'],
+      },
+    ],
+  },
+
+  '151': {
+    example: 's = " the  is"',
+    frames: [
+      {
+        kind: 'array',
+        caption: '快慢指针清除前导空格与词间冗余空格，将有效字符前移压缩。',
+        values: [' ', 't', 'h', 'e', ' ', ' ', 'i', 's'],
+        pointers: [
+          { index: 0, label: 'slow', color: 'lime' },
+          { index: 1, label: 'fast', color: 'cyan' },
+        ],
+        highlights: [
+          { index: 0, tone: 'warn' },
+          { index: 5, tone: 'warn' },
+        ],
+        aux: ['跳过前导空格与连续重复空格'],
+      },
+      {
+        kind: 'array',
+        caption: '压缩完成，得到仅含单空格分隔的有效字符区间 "the is"。',
+        values: ['t', 'h', 'e', ' ', 'i', 's'],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'muted' },
+          { index: 4, tone: 'done' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['有效长度 = 6', '下一步整体反转'],
+      },
+      {
+        kind: 'array',
+        caption: '双指针反转整个字符串区间 [0..5]，单词顺序已逆置但词内字母反向。',
+        values: ['s', 'i', ' ', 'e', 'h', 't'],
+        pointers: [
+          { index: 0, label: 'L', color: 'lime' },
+          { index: 5, label: 'R', color: 'pink' },
+        ],
+        window: [0, 5],
+        aux: ['整体反转: "the is" → "si eht"'],
+      },
+      {
+        kind: 'array',
+        caption: '局部反转第一个单词区间 [0..1]："si" → "is"。',
+        values: ['i', 's', ' ', 'e', 'h', 't'],
+        window: [0, 1],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+        ],
+        aux: ['按空格切分逐词反转'],
+      },
+      {
+        kind: 'array',
+        caption: '局部反转第二个单词区间 [3..5]："eht" → "the"，得到最终结果 "is the"。',
+        values: ['i', 's', ' ', 't', 'h', 'e'],
+        window: [3, 5],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['结果: "is the"', '原地反转仅需 O(1) 额外空间'],
+      },
+    ],
+  },
+
+  '239': {
+    example: 'nums = [1, 3, -1, -3, 5], k = 3',
+    frames: [
+      {
+        kind: 'stack',
+        caption: 'i = 0 (值 1) 入队；当前窗口长度不足 k = 3，暂不输出最大值。',
+        input: { items: ['0:1', '1:3', '2:-1', '3:-3', '4:5'], activeIndex: 0 },
+        stackLabel: '单调递减队列（队首 → 队尾）',
+        stackItems: [{ label: '0:1', tone: 'active' }],
+        aux: ['窗口范围: [0..0]', 'ans = []'],
+      },
+      {
+        kind: 'stack',
+        caption: 'i = 1 (值 3)：3 ≥ 队尾 1，弹出无竞争力的 0:1 后压入 1:3，维持单调递减。',
+        input: { items: ['0:1', '1:3', '2:-1', '3:-3', '4:5'], activeIndex: 1 },
+        stackLabel: '单调递减队列（队首 → 队尾）',
+        stackItems: [{ label: '1:3', tone: 'active' }],
+        aux: ['队尾出队: 0:1', 'ans = []'],
+      },
+      {
+        kind: 'stack',
+        caption: 'i = 2 (值 -1)：-1 < 3 直接入队；窗口 [0..2] 形成，记录队首最大值 3。',
+        input: { items: ['0:1', '1:3', '2:-1', '3:-3', '4:5'], activeIndex: 2 },
+        stackLabel: '单调递减队列（队首 → 队尾）',
+        stackItems: [
+          { label: '1:3', tone: 'done' },
+          { label: '2:-1', tone: 'active' },
+        ],
+        aux: ['窗口 [0..2] 最大值 = 3', 'ans = [3]'],
+      },
+      {
+        kind: 'stack',
+        caption: 'i = 3 (值 -3)：直接入队；队首 1:3 仍在窗口 [1..3] 内，记录最大值 3。',
+        input: { items: ['0:1', '1:3', '2:-1', '3:-3', '4:5'], activeIndex: 3 },
+        stackLabel: '单调递减队列（队首 → 队尾）',
+        stackItems: [
+          { label: '1:3', tone: 'done' },
+          { label: '2:-1' },
+          { label: '3:-3', tone: 'active' },
+        ],
+        aux: ['窗口 [1..3] 最大值 = 3', 'ans = [3, 3]'],
+      },
+      {
+        kind: 'stack',
+        caption: 'i = 4 (值 5)：队首 1:3 过期出队（1 < 2），队尾较小项均出队，5 入队并输出 5。',
+        input: { items: ['0:1', '1:3', '2:-1', '3:-3', '4:5'], activeIndex: 4 },
+        stackLabel: '单调递减队列（队首 → 队尾）',
+        stackItems: [{ label: '4:5', tone: 'done' }],
+        aux: ['窗口 [2..4] 淘汰过期队首与较小队尾', '最终 ans = [3, 3, 5]'],
+      },
+    ],
+  },
+
+  '42': {
+    example: 'height = [3, 0, 2, 0, 4, 0, 2]',
+    frames: [
+      {
+        kind: 'array',
+        caption: '初始化 L = 0 (高 3), R = 6 (高 2)：height[R] < height[L]，右侧受 rightMax 约束，更新 rightMax = 2 后 R 左移。',
+        values: [3, 0, 2, 0, 4, 0, 2],
+        pointers: [
+          { index: 0, label: 'L', color: 'lime' },
+          { index: 6, label: 'R', color: 'pink' },
+        ],
+        highlights: [
+          { index: 0, tone: 'active' },
+          { index: 6, tone: 'active' },
+        ],
+        aux: ['leftMax = 0, rightMax = 2', 'ans = 0'],
+      },
+      {
+        kind: 'array',
+        caption: 'R = 5 (高 0) < height[L] (3)：左侧必有更高柱遮挡，位置 5 接水量确定为 rightMax - 0 = 2。',
+        values: [3, 0, 2, 0, 4, 0, 2],
+        pointers: [
+          { index: 0, label: 'L', color: 'lime' },
+          { index: 5, label: 'R', color: 'pink' },
+        ],
+        highlights: [
+          { index: 5, tone: 'done' },
+          { index: 6, tone: 'muted' },
+        ],
+        aux: ['leftMax = 0, rightMax = 2', '位置 5 蓄水 +2 → ans = 2'],
+      },
+      {
+        kind: 'array',
+        caption: 'R 左移至 4 (高 4)，此时 height[L] (3) < height[R] (4)：转为推进左指针，更新 leftMax = 3。',
+        values: [3, 0, 2, 0, 4, 0, 2],
+        pointers: [
+          { index: 0, label: 'L', color: 'lime' },
+          { index: 4, label: 'R', color: 'pink' },
+        ],
+        highlights: [
+          { index: 0, tone: 'active' },
+          { index: 4, tone: 'active' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['leftMax = 3, rightMax = 2', 'ans = 2'],
+      },
+      {
+        kind: 'array',
+        caption: 'L = 1 (高 0) < height[R] (4)：受 leftMax = 3 约束，位置 1 蓄水 3 - 0 = 3，累计 ans = 5。',
+        values: [3, 0, 2, 0, 4, 0, 2],
+        pointers: [
+          { index: 1, label: 'L', color: 'lime' },
+          { index: 4, label: 'R', color: 'pink' },
+        ],
+        highlights: [
+          { index: 1, tone: 'done' },
+          { index: 4, tone: 'active' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['leftMax = 3', '位置 1 蓄水 +3 → ans = 5'],
+      },
+      {
+        kind: 'array',
+        caption: 'L 依次经过位置 2 (+1) 与位置 3 (+3) 后与 R 相遇于 4，总接水量 ans = 9。',
+        values: [3, 0, 2, 0, 4, 0, 2],
+        pointers: [{ index: 4, label: 'L=R', color: 'yellow' }],
+        highlights: [
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['位置 2 (+1), 位置 3 (+3)', '总接水量 ans = 9'],
+      },
+    ],
+  },
+
+  '394': {
+    example: 's = "2[a3[c]]"',
+    frames: [
+      {
+        kind: 'stack',
+        caption: '读入数字 2 与 "["：将当前前缀 "" 与重复次数 2 压栈，重置 cur = ""。',
+        input: { items: ['2', '[', 'a', '3', '[', 'c', ']', ']'], activeIndex: 1 },
+        stackLabel: '状态栈 (前缀串, 重复倍数)',
+        stackItems: [{ label: '("", 2)', tone: 'active' }],
+        aux: ['cur = ""', '进入外层括号'],
+      },
+      {
+        kind: 'stack',
+        caption: '读入 "a"、数字 3 与 "["：将 ("a", 3) 压栈保存外层上下文，重置 cur = ""。',
+        input: { items: ['2', '[', 'a', '3', '[', 'c', ']', ']'], activeIndex: 4 },
+        stackLabel: '状态栈 (前缀串, 重复倍数)',
+        stackItems: [{ label: '("", 2)' }, { label: '("a", 3)', tone: 'active' }],
+        aux: ['cur = ""', '进入内层括号'],
+      },
+      {
+        kind: 'stack',
+        caption: '读入字符 "c"，追加至当前构造串 cur = "c"。',
+        input: { items: ['2', '[', 'a', '3', '[', 'c', ']', ']'], activeIndex: 5 },
+        stackLabel: '状态栈 (前缀串, 重复倍数)',
+        stackItems: [{ label: '("", 2)' }, { label: '("a", 3)' }],
+        aux: ['cur = "c"'],
+      },
+      {
+        kind: 'stack',
+        caption: '遇首个 "]"：弹出 ("a", 3)，展开为 "a" + "c" × 3 = "accc"。',
+        input: { items: ['2', '[', 'a', '3', '[', 'c', ']', ']'], activeIndex: 6 },
+        stackLabel: '状态栈 (前缀串, 重复倍数)',
+        stackItems: [{ label: '("", 2)', tone: 'done' }],
+        aux: ['弹出 ("a", 3)', 'cur = "accc"'],
+      },
+      {
+        kind: 'stack',
+        caption: '遇外层 "]"：弹出 ("", 2)，展开为 "" + "accc" × 2 = "acccaccc"。',
+        input: { items: ['2', '[', 'a', '3', '[', 'c', ']', ']'], activeIndex: 7 },
+        stackLabel: '状态栈 (前缀串, 重复倍数)',
+        stackItems: [],
+        aux: ['弹出 ("", 2)', '最终解码: "acccaccc"'],
+      },
+    ],
+  },
+
+  '242': {
+    example: 's = "anag", t = "ngaa"',
+    frames: [
+      {
+        kind: 'array',
+        caption: '两串长度相等（均为 4），初始化 26 字母频次数组（此处展示涉及的 a, g, n 桶）。',
+        values: ['a:0', 'g:0', 'n:0'],
+        aux: ['s = "anag", t = "ngaa"', '固定大小计数数组空间 O(1)'],
+      },
+      {
+        kind: 'array',
+        caption: '遍历 s = "anag"，将对应字符桶计数递增：a +2, g +1, n +1。',
+        values: ['a:2', 'g:1', 'n:1'],
+        highlights: [
+          { index: 0, tone: 'active' },
+          { index: 1, tone: 'active' },
+          { index: 2, tone: 'active' },
+        ],
+        aux: ['扫描 s 完成 (+1)'],
+      },
+      {
+        kind: 'array',
+        caption: '遍历 t = "ngaa"，将对应字符桶计数递减：n -1, g -1, a -2。',
+        values: ['a:0', 'g:0', 'n:0'],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+        ],
+        aux: ['扫描 t 完成 (-1)', '未出现负数'],
+      },
+      {
+        kind: 'array',
+        caption: '所有字符计数桶均归零，确认 s 与 t 互为字母异位词，返回 true。',
+        values: ['a:0', 'g:0', 'n:0'],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+        ],
+        aux: ['全零校验通过 → true'],
+      },
+    ],
+  },
+
+  '349': {
+    example: 'nums1 = [4, 9, 5], nums2 = [9, 4, 9, 8]',
+    frames: [
+      {
+        kind: 'array',
+        caption: '先将 nums1 存入哈希集合 set1 = {4, 9, 5}，支持 O(1) 成员判定。',
+        values: [4, 9, 5],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+        ],
+        aux: ['set1 = {4, 9, 5}', 'res = []'],
+      },
+      {
+        kind: 'array',
+        caption: '扫描 nums2[0] = 9：命中 set1，加入结果集并从 set1 移除 9 以避免重复录入。',
+        values: [9, 4, 9, 8],
+        pointers: [{ index: 0, label: 'i', color: 'lime' }],
+        highlights: [{ index: 0, tone: 'active' }],
+        aux: ['9 ∈ set1 → 加入 res', 'set1 = {4, 5}, res = [9]'],
+      },
+      {
+        kind: 'array',
+        caption: '扫描 nums2[1] = 4：命中 set1，加入结果集并从 set1 移除 4。',
+        values: [9, 4, 9, 8],
+        pointers: [{ index: 1, label: 'i', color: 'lime' }],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'active' },
+        ],
+        aux: ['4 ∈ set1 → 加入 res', 'set1 = {5}, res = [9, 4]'],
+      },
+      {
+        kind: 'array',
+        caption: 'nums2[2] = 9 已移出 set1 自动去重，nums2[3] = 8 未命中；返回交集 [9, 4]。',
+        values: [9, 4, 9, 8],
+        pointers: [{ index: 3, label: 'i', color: 'pink' }],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'muted' },
+          { index: 3, tone: 'warn' },
+        ],
+        aux: ['9 已去重, 8 ∉ set1', '最终交集: [9, 4]'],
+      },
+    ],
+  },
+
+  '202': {
+    example: 'n = 19',
+    frames: [
+      {
+        kind: 'array',
+        caption: '初始值 19 加入哈希集合 seen；计算各位平方和 1² + 9² = 82。',
+        values: [19, 82, 68, 100, 1],
+        pointers: [{ index: 0, label: 'cur', color: 'lime' }],
+        highlights: [{ index: 0, tone: 'active' }],
+        aux: ['1² + 9² = 82', 'seen = {19}'],
+      },
+      {
+        kind: 'array',
+        caption: '82 ∉ seen，记录并继续迭代：8² + 2² = 68。',
+        values: [19, 82, 68, 100, 1],
+        pointers: [{ index: 1, label: 'cur', color: 'lime' }],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'active' },
+        ],
+        aux: ['8² + 2² = 68', 'seen = {19, 82}'],
+      },
+      {
+        kind: 'array',
+        caption: '68 ∉ seen，记录并继续迭代：6² + 8² = 100。',
+        values: [19, 82, 68, 100, 1],
+        pointers: [{ index: 2, label: 'cur', color: 'lime' }],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'active' },
+        ],
+        aux: ['6² + 8² = 100', 'seen = {19, 82, 68}'],
+      },
+      {
+        kind: 'array',
+        caption: '100 ∉ seen，计算 1² + 0² + 0² = 1。',
+        values: [19, 82, 68, 100, 1],
+        pointers: [{ index: 3, label: 'cur', color: 'lime' }],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'active' },
+        ],
+        aux: ['1² + 0² + 0² = 1', 'seen = {19, 82, 68, 100}'],
+      },
+      {
+        kind: 'array',
+        caption: '序列收敛到 1 且未触发 seen 判环，返回 true（若重复命中 seen 则存在环，返回 false）。',
+        values: [19, 82, 68, 100, 1],
+        pointers: [{ index: 4, label: 'cur', color: 'cyan' }],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+        ],
+        aux: ['到达终态 1 → 结果: true'],
+      },
+    ],
+  },
+
+  '454': {
+    example: 'A=[1,2], B=[-2,-1], C=[-1,2], D=[0,2]',
+    frames: [
+      {
+        kind: 'array',
+        caption: '折半分组：枚举 A × B 所有两数和，写入哈希表 mapAB（和:频次）。',
+        values: ['-1:1', '0:2', '1:1'],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+        ],
+        aux: ['1+(-2)=-1, 1+(-1)=0, 2+(-2)=0, 2+(-1)=1', '建表复杂度 O(n²)'],
+      },
+      {
+        kind: 'array',
+        caption: '枚举 C[0]=-1, D[0]=0 得 c+d = -1，在 mapAB 查找补数 1：命中 1:1，count += 1。',
+        values: ['-1:1', '0:2', '1:1'],
+        pointers: [{ index: 2, label: 'hit', color: 'lime' }],
+        highlights: [{ index: 2, tone: 'active' }],
+        aux: ['target = -(c+d) = 1', 'count = 1'],
+      },
+      {
+        kind: 'array',
+        caption: '枚举 C[0]=-1, D[1]=2 得 c+d = 1，在 mapAB 查找补数 -1：命中 -1:1，count += 1。',
+        values: ['-1:1', '0:2', '1:1'],
+        pointers: [{ index: 0, label: 'hit', color: 'lime' }],
+        highlights: [
+          { index: 0, tone: 'active' },
+          { index: 2, tone: 'done' },
+        ],
+        aux: ['target = -(c+d) = -1', 'count = 2'],
+      },
+      {
+        kind: 'array',
+        caption: '其余两对 (2,0)→target=-2 与 (2,2)→target=-4 均未命中，最终四元组数 count = 2。',
+        values: ['-1:1', '0:2', '1:1'],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'muted' },
+          { index: 2, tone: 'done' },
+        ],
+        aux: ['时间 O(n²)，避免 O(n⁴) 暴力枚举', '最终结果: 2'],
+      },
+    ],
+  },
+
+  '18': {
+    example: 'nums = [-2, -1, 0, 0, 1, 2], target = 0',
+    frames: [
+      {
+        kind: 'array',
+        caption: '数组已排序；固定 i = 0 (-2), j = 1 (-1)，双指针 L = 2 (0), R = 5 (2)，四数和 -1 < 0，L 右移。',
+        values: [-2, -1, 0, 0, 1, 2],
+        pointers: [
+          { index: 0, label: 'i', color: 'yellow' },
+          { index: 1, label: 'j', color: 'violet' },
+          { index: 2, label: 'L', color: 'lime' },
+          { index: 5, label: 'R', color: 'pink' },
+        ],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'active' },
+          { index: 5, tone: 'active' },
+        ],
+        aux: ['sum = -2 + (-1) + 0 + 2 = -1 < 0', 'L++ 增大和'],
+      },
+      {
+        kind: 'array',
+        caption: 'L 推进至 4 (1)，四数和 (-2)+(-1)+1+2 = 0，收集解 [-2, -1, 1, 2]。',
+        values: [-2, -1, 0, 0, 1, 2],
+        pointers: [
+          { index: 0, label: 'i', color: 'yellow' },
+          { index: 1, label: 'j', color: 'violet' },
+          { index: 4, label: 'L', color: 'lime' },
+          { index: 5, label: 'R', color: 'pink' },
+        ],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 4, tone: 'done' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['命中解 #1: [-2, -1, 1, 2]'],
+      },
+      {
+        kind: 'array',
+        caption: '推进 j = 2 (0)，L = 3 (0), R = 5 (2)，四数和 (-2)+0+0+2 = 0，收集解 [-2, 0, 0, 2]。',
+        values: [-2, -1, 0, 0, 1, 2],
+        pointers: [
+          { index: 0, label: 'i', color: 'yellow' },
+          { index: 2, label: 'j', color: 'violet' },
+          { index: 3, label: 'L', color: 'lime' },
+          { index: 5, label: 'R', color: 'pink' },
+        ],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['命中解 #2: [-2, 0, 0, 2]'],
+      },
+      {
+        kind: 'array',
+        caption: 'j 推进至 3 时发现 nums[3] == nums[2] == 0，执行去重剪枝直接跳过。',
+        values: [-2, -1, 0, 0, 1, 2],
+        pointers: [
+          { index: 0, label: 'i', color: 'yellow' },
+          { index: 3, label: 'j', color: 'violet' },
+        ],
+        highlights: [
+          { index: 2, tone: 'muted' },
+          { index: 3, tone: 'warn' },
+        ],
+        aux: ['j > i+1 且 nums[j] == nums[j-1] → 跳过重复'],
+      },
+      {
+        kind: 'array',
+        caption: '外层推进至 i = 1 (-1), j = 2 (0), L = 3 (0), R = 4 (1)，收集解 [-1, 0, 0, 1] 并结束。',
+        values: [-2, -1, 0, 0, 1, 2],
+        pointers: [
+          { index: 1, label: 'i', color: 'yellow' },
+          { index: 2, label: 'j', color: 'violet' },
+          { index: 3, label: 'L', color: 'lime' },
+          { index: 4, label: 'R', color: 'pink' },
+        ],
+        highlights: [
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+        ],
+        aux: ['命中解 #3: [-1, 0, 0, 1]', '共 3 组不重复四元组'],
+      },
+    ],
+  },
+
+  '344': {
+    example: 's = ["h", "e", "l", "l", "o"]',
+    frames: [
+      {
+        kind: 'array',
+        caption: '初始化对撞双指针 L = 0 ("h")、R = 4 ("o")，准备原地交换。',
+        values: ['h', 'e', 'l', 'l', 'o'],
+        pointers: [
+          { index: 0, label: 'L', color: 'lime' },
+          { index: 4, label: 'R', color: 'pink' },
+        ],
+        highlights: [
+          { index: 0, tone: 'active' },
+          { index: 4, tone: 'active' },
+        ],
+        aux: ['待交换: s[0] ↔ s[4]'],
+      },
+      {
+        kind: 'array',
+        caption: '交换 s[0] 与 s[4] 后向中心收缩，L = 1 ("e")、R = 3 ("l")。',
+        values: ['o', 'e', 'l', 'l', 'h'],
+        pointers: [
+          { index: 1, label: 'L', color: 'lime' },
+          { index: 3, label: 'R', color: 'pink' },
+        ],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'active' },
+          { index: 3, tone: 'active' },
+          { index: 4, tone: 'done' },
+        ],
+        aux: ['待交换: s[1] ↔ s[3]'],
+      },
+      {
+        kind: 'array',
+        caption: '交换 s[1] 与 s[3]，指针收缩至 L = R = 2，循环条件 L < R 不再满足。',
+        values: ['o', 'l', 'l', 'e', 'h'],
+        pointers: [{ index: 2, label: 'L=R', color: 'yellow' }],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'active' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+        ],
+        aux: ['中点元素无需交换'],
+      },
+      {
+        kind: 'array',
+        caption: '反转完成得到 ["o", "l", "l", "e", "h"]，时间 O(n)、额外空间 O(1)。',
+        values: ['o', 'l', 'l', 'e', 'h'],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+        ],
+        aux: ['原地反转完成'],
+      },
+    ],
+  },
+
+  '541': {
+    example: 's = "abcdefg", k = 2',
+    frames: [
+      {
+        kind: 'array',
+        caption: '以步长 2k = 4 分段；第 1 段起始 i = 0，锁定待反转前 k 区间 [0..1]。',
+        values: ['a', 'b', 'c', 'd', 'e', 'f', 'g'],
+        pointers: [
+          { index: 0, label: 'L', color: 'lime' },
+          { index: 1, label: 'R', color: 'pink' },
+        ],
+        window: [0, 1],
+        highlights: [
+          { index: 0, tone: 'active' },
+          { index: 1, tone: 'active' },
+        ],
+        aux: ['i = 0, r = min(i + k - 1, n - 1) = 1'],
+      },
+      {
+        kind: 'array',
+        caption: '反转 [0..1] 得 "ba"；同段后 k 个字符 [2..3] ("cd") 保持原序。',
+        values: ['b', 'a', 'c', 'd', 'e', 'f', 'g'],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'muted' },
+          { index: 3, tone: 'muted' },
+        ],
+        aux: ['区间 [2..3] 跳过不反转'],
+      },
+      {
+        kind: 'array',
+        caption: '步进 i += 2k 至 i = 4，锁定第 2 段待反转区间 [4..5]。',
+        values: ['b', 'a', 'c', 'd', 'e', 'f', 'g'],
+        pointers: [
+          { index: 4, label: 'L', color: 'lime' },
+          { index: 5, label: 'R', color: 'pink' },
+        ],
+        window: [4, 5],
+        highlights: [
+          { index: 4, tone: 'active' },
+          { index: 5, tone: 'active' },
+        ],
+        aux: ['i = 4, r = min(4 + 2 - 1, 6) = 5'],
+      },
+      {
+        kind: 'array',
+        caption: '反转 [4..5] 得 "fe"，末尾 "g" 保留，最终结果为 "bacdfeg"。',
+        values: ['b', 'a', 'c', 'd', 'f', 'e', 'g'],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+          { index: 5, tone: 'done' },
+          { index: 6, tone: 'done' },
+        ],
+        aux: ['最终结果: "bacdfeg"'],
+      },
+    ],
+  },
+
+  '28': {
+    example: 'haystack = "abababca", needle = "ababca"',
+    frames: [
+      {
+        kind: 'array',
+        caption: '预处理模式串 needle = "ababca"，构建前缀函数表 pi = [0, 0, 1, 2, 0, 1]。',
+        values: ['a', 'b', 'a', 'b', 'c', 'a'],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'active' },
+          { index: 3, tone: 'active' },
+        ],
+        aux: ['pi = [0, 0, 1, 2, 0, 1]', 'pi[3] = 2 表示 "abab" 最长相等前后缀为 "ab"'],
+      },
+      {
+        kind: 'array',
+        caption: '主串与模式串同步前进，下标 0..3 连续匹配前缀 "abab"（此时 j = 4）。',
+        values: ['a', 'b', 'a', 'b', 'a', 'b', 'c', 'a'],
+        pointers: [{ index: 3, label: 'i', color: 'lime' }],
+        window: [0, 3],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+        ],
+        aux: ['已匹配长度 j = 4'],
+      },
+      {
+        kind: 'array',
+        caption: 'i = 4 处失配：haystack[4]="a" ≠ needle[4]="c"，主串指针 i 不回退，模式指针回退 j = pi[3] = 2。',
+        values: ['a', 'b', 'a', 'b', 'a', 'b', 'c', 'a'],
+        pointers: [{ index: 4, label: 'i', color: 'pink' }],
+        highlights: [
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'warn' },
+        ],
+        aux: ['失配: "a" ≠ "c"', 'KMP 回退: j = pi[j - 1] = pi[3] = 2'],
+      },
+      {
+        kind: 'array',
+        caption: '复用前缀 "ab" 后在同位置 i = 4 比较 needle[2] = "a"，匹配成功，j 增至 3。',
+        values: ['a', 'b', 'a', 'b', 'a', 'b', 'c', 'a'],
+        pointers: [{ index: 4, label: 'i', color: 'lime' }],
+        window: [2, 4],
+        highlights: [
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'active' },
+        ],
+        aux: ['haystack[4] == needle[2] == "a"', '已匹配区间对齐至 [2..4]'],
+      },
+      {
+        kind: 'array',
+        caption: '继续匹配 i = 5, 6, 7 后 j 达到模式串长度 6，返回首次出现下标 7 - 6 + 1 = 2。',
+        values: ['a', 'b', 'a', 'b', 'a', 'b', 'c', 'a'],
+        pointers: [{ index: 7, label: 'i', color: 'cyan' }],
+        window: [2, 7],
+        highlights: [
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+          { index: 5, tone: 'done' },
+          { index: 6, tone: 'done' },
+          { index: 7, tone: 'done' },
+        ],
+        aux: ['匹配成功，起始下标 = 2', '总时间 O(n + m)'],
+      },
+    ],
+  },
+
+  '459': {
+    example: 's = "ababab"',
+    frames: [
+      {
+        kind: 'array',
+        caption: '构建 KMP 前缀函数 pi：pi[0] = 0；i = 1 时 s[1]="b" ≠ s[0]="a"，故 pi[1] = 0。',
+        values: ['a', 'b', 'a', 'b', 'a', 'b'],
+        pointers: [
+          { index: 0, label: 'j', color: 'cyan' },
+          { index: 1, label: 'i', color: 'lime' },
+        ],
+        highlights: [
+          { index: 0, tone: 'muted' },
+          { index: 1, tone: 'warn' },
+        ],
+        aux: ['pi = [0, 0, -, -, -, -]'],
+      },
+      {
+        kind: 'array',
+        caption: 'i = 2, 3 与前缀 s[0..1] 依次匹配，更新 pi[2] = 1, pi[3] = 2。',
+        values: ['a', 'b', 'a', 'b', 'a', 'b'],
+        pointers: [
+          { index: 1, label: 'j', color: 'cyan' },
+          { index: 3, label: 'i', color: 'lime' },
+        ],
+        window: [0, 3],
+        highlights: [
+          { index: 2, tone: 'active' },
+          { index: 3, tone: 'active' },
+        ],
+        aux: ['pi = [0, 0, 1, 2, -, -]'],
+      },
+      {
+        kind: 'array',
+        caption: '继续扩展至末尾 i = 4, 5，得 pi = [0, 0, 1, 2, 3, 4]，最长相等前后缀长度 maxLen = 4。',
+        values: ['a', 'b', 'a', 'b', 'a', 'b'],
+        pointers: [
+          { index: 3, label: 'j', color: 'cyan' },
+          { index: 5, label: 'i', color: 'lime' },
+        ],
+        window: [2, 5],
+        highlights: [
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['pi = [0, 0, 1, 2, 3, 4]', 'maxLen = pi[5] = 4'],
+      },
+      {
+        kind: 'array',
+        caption: '最小候选周期 period = n - maxLen = 6 - 4 = 2；因 maxLen > 0 且 6 % 2 == 0，返回 true。',
+        values: ['a', 'b', 'a', 'b', 'a', 'b'],
+        window: [0, 1],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+          { index: 5, tone: 'done' },
+        ],
+        aux: ['重复子串单元: "ab" (长度 2)', '结果: true'],
+      },
+    ],
+  },
+
+  '225': {
+    example: 'push(1), push(2), push(3), pop()',
+    frames: [
+      {
+        kind: 'stack',
+        caption: 'push(1)：队列原为空，元素 1 直接入队并位于队首。',
+        input: { items: ['push(1)', 'push(2)', 'push(3)', 'pop()'], activeIndex: 0 },
+        stackLabel: '单队列（队首 → 队尾）',
+        stackItems: [{ label: '1', tone: 'active' }],
+        aux: ['队首即模拟栈顶'],
+      },
+      {
+        kind: 'stack',
+        caption: 'push(2)：2 入队尾得 [1, 2]，再将前面 1 个元素出队重入队尾，旋转为 [2, 1]。',
+        input: { items: ['push(1)', 'push(2)', 'push(3)', 'pop()'], activeIndex: 1 },
+        stackLabel: '单队列（队首 → 队尾）',
+        stackItems: [{ label: '2', tone: 'active' }, { label: '1' }],
+        aux: ['旋转 1 次，新元素 2 移至队首'],
+      },
+      {
+        kind: 'stack',
+        caption: 'push(3)：3 入队尾后将前 2 个元素依次出队重入队尾，旋转为 [3, 2, 1]。',
+        input: { items: ['push(1)', 'push(2)', 'push(3)', 'pop()'], activeIndex: 2 },
+        stackLabel: '单队列（队首 → 队尾）',
+        stackItems: [{ label: '3', tone: 'active' }, { label: '2' }, { label: '1' }],
+        aux: ['旋转 2 次，push 复杂度 O(n)'],
+      },
+      {
+        kind: 'stack',
+        caption: 'pop()：直接从队首出队并返回 3，队列剩余 [2, 1]，pop 复杂度 O(1)。',
+        input: { items: ['push(1)', 'push(2)', 'push(3)', 'pop()'], activeIndex: 3 },
+        stackLabel: '单队列（队首 → 队尾）',
+        stackItems: [{ label: '2', tone: 'done' }, { label: '1' }],
+        aux: ['pop() 返回 3（后进先出）'],
+      },
+    ],
+  },
+
+  '1047': {
+    example: 's = "abbaca"',
+    frames: [
+      {
+        kind: 'stack',
+        caption: '依次读入 "a" 与 "b"，均与当前栈顶不同，顺序压入字符栈。',
+        input: { items: ['a', 'b', 'b', 'a', 'c', 'a'], activeIndex: 1 },
+        stackLabel: '字符栈（底 → 顶）',
+        stackItems: [{ label: 'a' }, { label: 'b', tone: 'active' }],
+        aux: ['栈顶与当前字符不等则入栈'],
+      },
+      {
+        kind: 'stack',
+        caption: '读入第 2 个 "b"：与栈顶 "b" 相同，触发相邻消除并弹出栈顶 "b"。',
+        input: { items: ['a', 'b', 'b', 'a', 'c', 'a'], activeIndex: 2 },
+        stackLabel: '字符栈（底 → 顶）',
+        stackItems: [{ label: 'a', tone: 'done' }],
+        aux: ['相邻重复 "bb" 抵消'],
+      },
+      {
+        kind: 'stack',
+        caption: '读入 "a"：与新暴露的栈顶 "a" 相同，再次触发连锁消除并弹出 "a"。',
+        input: { items: ['a', 'b', 'b', 'a', 'c', 'a'], activeIndex: 3 },
+        stackLabel: '字符栈（底 → 顶）',
+        stackItems: [],
+        aux: ['连锁消除 "aa"，栈清空'],
+      },
+      {
+        kind: 'stack',
+        caption: '继续读入 "c" 与 "a"，均不与栈顶重复，依次压栈；遍历结束输出 "ca"。',
+        input: { items: ['a', 'b', 'b', 'a', 'c', 'a'], activeIndex: 5 },
+        stackLabel: '字符栈（底 → 顶）',
+        stackItems: [
+          { label: 'c', tone: 'done' },
+          { label: 'a', tone: 'done' },
+        ],
+        aux: ['最终结果: "ca"'],
+      },
+    ],
+  },
+
+  '150': {
+    example: 'tokens = ["4", "13", "5", "/", "+"]',
+    frames: [
+      {
+        kind: 'stack',
+        caption: '读入操作数 "4"，转换为整数 4 并压入求值栈。',
+        input: { items: ['4', '13', '5', '/', '+'], activeIndex: 0 },
+        stackLabel: '操作数栈（底 → 顶）',
+        stackItems: [{ label: '4', tone: 'active' }],
+        aux: ['遇数字直接入栈'],
+      },
+      {
+        kind: 'stack',
+        caption: '继续读入操作数 "13" 与 "5"，依次压栈等待后续运算符消费。',
+        input: { items: ['4', '13', '5', '/', '+'], activeIndex: 2 },
+        stackLabel: '操作数栈（底 → 顶）',
+        stackItems: [{ label: '4' }, { label: '13' }, { label: '5', tone: 'active' }],
+        aux: ['栈顶为最近读入的右操作数 5'],
+      },
+      {
+        kind: 'stack',
+        caption: '读入 "/"：先弹出右操作数 5，再弹出左操作数 13，向零截断计算 13 / 5 = 2 并压栈。',
+        input: { items: ['4', '13', '5', '/', '+'], activeIndex: 3 },
+        stackLabel: '操作数栈（底 → 顶）',
+        stackItems: [{ label: '4' }, { label: '2', tone: 'active' }],
+        aux: ['右操作数 b = 5, 左操作数 a = 13', 'trunc(13 / 5) = 2'],
+      },
+      {
+        kind: 'stack',
+        caption: '读入 "+"：弹出 2 与 4，计算 4 + 2 = 6 并压栈；表达式求值结果为 6。',
+        input: { items: ['4', '13', '5', '/', '+'], activeIndex: 4 },
+        stackLabel: '操作数栈（底 → 顶）',
+        stackItems: [{ label: '6', tone: 'done' }],
+        aux: ['4 + 2 = 6', '最终结果: 6'],
+      },
+    ],
+  },
+
+  '347': {
+    example: 'nums = [3, 2, 2, 1, 1, 1, 4], k = 2',
+    frames: [
+      {
+        kind: 'stack',
+        caption: '先用哈希表统计频次得 {3:1, 2:2, 1:3, 4:1}；将首项 3:1 压入大小为 k = 2 的最小堆。',
+        input: { items: ['3:1次', '2:2次', '1:3次', '4:1次'], activeIndex: 0 },
+        stackLabel: '最小堆（堆顶最小频次）',
+        stackItems: [{ label: '3 (频次1)', tone: 'active' }],
+        aux: ['堆大小 1 ≤ k = 2'],
+      },
+      {
+        kind: 'stack',
+        caption: '压入 2:2；堆大小达到 k = 2，堆顶维护当前候选集中的最小频次 3:1。',
+        input: { items: ['3:1次', '2:2次', '1:3次', '4:1次'], activeIndex: 1 },
+        stackLabel: '最小堆（堆顶最小频次）',
+        stackItems: [
+          { label: '3 (频次1)', tone: 'done' },
+          { label: '2 (频次2)', tone: 'active' },
+        ],
+        aux: ['堆顶为淘汰门槛: 频次 1'],
+      },
+      {
+        kind: 'stack',
+        caption: '压入 1:3 后堆大小超限（3 > k），弹出堆顶最小频次 3:1，堆内更新为 {2:2, 1:3}。',
+        input: { items: ['3:1次', '2:2次', '1:3次', '4:1次'], activeIndex: 2 },
+        stackLabel: '最小堆（堆顶最小频次）',
+        stackItems: [
+          { label: '2 (频次2)', tone: 'done' },
+          { label: '1 (频次3)', tone: 'active' },
+        ],
+        aux: ['弹出堆顶 3 (频次1)', '新堆顶门槛升至频次 2'],
+      },
+      {
+        kind: 'stack',
+        caption: '处理 4:1：压入并立即淘汰堆顶 4:1；遍历结束，堆中剩余元素 [2, 1] 即前 2 高频元素。',
+        input: { items: ['3:1次', '2:2次', '1:3次', '4:1次'], activeIndex: 3 },
+        stackLabel: '最小堆（堆顶最小频次）',
+        stackItems: [
+          { label: '2 (频次2)', tone: 'done' },
+          { label: '1 (频次3)', tone: 'done' },
+        ],
+        aux: ['时间 O(n log k)', '最终结果: [2, 1]'],
+      },
+    ],
+  },
+}
