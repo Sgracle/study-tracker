@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { BaguChecklist } from './components/BaguChecklist'
 import { CarlRoadmap } from './components/CarlRoadmap'
+import { FlashDrill } from './components/FlashDrill'
 import { HistoryList } from './components/HistoryList'
 import { LogEditor } from './components/LogEditor'
 import { LoginForm } from './components/LoginForm'
@@ -20,7 +21,7 @@ import type {
 import { formatSupabaseError, getLocalDateString } from './types/dailyLog'
 import './App.css'
 
-type ActiveTab = 'daily' | 'carl' | 'bagu' | 'projects'
+type ActiveTab = 'daily' | 'flash' | 'carl' | 'bagu' | 'projects'
 
 function createEmptyDraft(date: string): DailyLogDraft {
   return {
@@ -365,6 +366,47 @@ function Dashboard({ session }: DashboardProps) {
     })
   }
 
+  function handleRecordRoundToDaily(
+    slashedAlgos: AlgoProblem[],
+    slashedBagus: BaguTopic[],
+  ) {
+    setDraft((prev) => {
+      const newAlgoIds: string[] = []
+      const newTopicIds: string[] = []
+      const appendedLines: string[] = []
+
+      for (const problem of slashedAlgos) {
+        if (!prev.solved_problem_ids.includes(problem.key)) {
+          newAlgoIds.push(problem.key)
+          appendedLines.push(
+            `- [速刷已斩·CodeTop] LC ${problem.lcNumber}. ${problem.title}（${problem.difficulty}）`,
+          )
+        }
+      }
+
+      for (const topic of slashedBagus) {
+        if (!prev.studied_topic_ids.includes(topic.key)) {
+          newTopicIds.push(topic.key)
+          appendedLines.push(`- [速刷已斩·Java八股] ${topic.title}`)
+        }
+      }
+
+      if (appendedLines.length === 0) return prev
+
+      const nextContent = prev.study_content.trim()
+        ? `${prev.study_content.trim()}\n${appendedLines.join('\n')}`
+        : appendedLines.join('\n')
+
+      return {
+        ...prev,
+        problems_solved: prev.problems_solved + newAlgoIds.length,
+        solved_problem_ids: [...prev.solved_problem_ids, ...newAlgoIds],
+        studied_topic_ids: [...prev.studied_topic_ids, ...newTopicIds],
+        study_content: nextContent,
+      }
+    })
+  }
+
   function handleSelectHistory(log: DailyLog) {
     setStatusMessage(null)
     setDraft(logToDraft(log))
@@ -408,6 +450,13 @@ function Dashboard({ session }: DashboardProps) {
         >
           每日记录与历史
           {isDirty && <span className="tab-dot" aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${activeTab === 'flash' ? 'tab-btn-active' : ''}`}
+          onClick={() => handleTabChange('flash')}
+        >
+          速刷模式
         </button>
         <button
           type="button"
@@ -496,6 +545,18 @@ function Dashboard({ session }: DashboardProps) {
         </main>
       )}
 
+      {activeTab === 'flash' && (
+        <main>
+          <FlashDrill
+            activeDate={draft.log_date}
+            progressMap={progressMap}
+            updatingKey={updatingProgressKey}
+            onUpdateStatus={updateItemProgress}
+            onRecordRoundToDaily={handleRecordRoundToDaily}
+          />
+        </main>
+      )}
+
       {activeTab === 'carl' && (
         <main>
           <CarlRoadmap
@@ -549,6 +610,19 @@ function Dashboard({ session }: DashboardProps) {
 
         <button
           type="button"
+          className={`mobile-nav-btn ${activeTab === 'flash' ? 'mobile-nav-btn-active' : ''}`}
+          onClick={() => handleTabChange('flash')}
+        >
+          <span className="mobile-nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" />
+            </svg>
+          </span>
+          <span>速刷</span>
+        </button>
+
+        <button
+          type="button"
           className={`mobile-nav-btn ${activeTab === 'carl' ? 'mobile-nav-btn-active' : ''}`}
           onClick={() => handleTabChange('carl')}
         >
@@ -557,7 +631,7 @@ function Dashboard({ session }: DashboardProps) {
               <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
             </svg>
           </span>
-          <span>刷题</span>
+          <span>题单</span>
         </button>
 
         <button
