@@ -131,14 +131,41 @@ function LinkedListStage({
   markerPrefix: string
 }) {
   const count = Math.max(1, frame.nodes.length)
-  // Compact responsive viewBox so 4–6 nodes fit completely on 360px+ phones without clipping
+  // Compact responsive viewBox fitted tightly to actual pointers & arcs
   const nodeW = 46
   const nodeH = 30
   const stepX = count <= 4 ? 86 : count === 5 ? 76 : 68
   const padX = 36
   const width = padX * 2 + (count - 1) * stepX
-  const height = 136
-  const cy = 76
+
+  const indexById = new Map<string, number>()
+  frame.nodes.forEach((node, idx) => indexById.set(node.id, idx))
+
+  const ptrCountByNode = new Map<string, number>()
+  for (const ptr of frame.pointers ?? []) {
+    if (indexById.has(ptr.nodeId)) {
+      ptrCountByNode.set(ptr.nodeId, (ptrCountByNode.get(ptr.nodeId) ?? 0) + 1)
+    }
+  }
+  const maxPtrDepth = Math.max(0, ...ptrCountByNode.values())
+
+  let hasTopArc = false
+  let hasBottomArc = false
+  for (const edge of frame.edges) {
+    const fIdx = indexById.get(edge.from)
+    const tIdx = indexById.get(edge.to)
+    if (fIdx === undefined || tIdx === undefined) continue
+    const tone = edge.tone ?? 'normal'
+    if (tIdx < fIdx || tone === 'cycle') {
+      hasBottomArc = true
+    } else if (Math.abs(tIdx - fIdx) > 1) {
+      hasTopArc = true
+    }
+  }
+
+  const ptrTopSpace = maxPtrDepth > 0 ? 44 + (maxPtrDepth - 1) * 19 : 20
+  const cy = Math.max(ptrTopSpace, hasTopArc ? 40 : 20)
+  const height = cy + (hasBottomArc ? 42 : 20)
 
   const posById = new Map<string, { x: number; y: number }>()
   frame.nodes.forEach((node, idx) => {
