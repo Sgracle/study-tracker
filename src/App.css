@@ -720,6 +720,60 @@
   color: var(--text);
 }
 
+.solution-drawer {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border-left: 3px solid var(--primary);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.solution-drawer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.guide-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guide-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.87rem;
+  line-height: 1.62;
+  color: var(--text);
+}
+
+.code-block {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #111827;
+  color: #e5e7eb;
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, ui-monospace, monospace;
+  font-size: 0.83rem;
+  line-height: 1.6;
+  overflow-x: auto;
+  tab-size: 4;
+}
+
 .problem-row-done {
   border-color: rgba(29, 107, 60, 0.35);
   background: rgba(34, 197, 94, 0.04);

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { CARL_CHAPTERS, CODETOP_GROUPS } from '../data/curriculum'
 import type { AlgoProblem } from '../data/curriculum'
+import { loadAllSolutions, loadSolutionDetail } from '../data/solutions'
+import type { SolutionDetail } from '../data/solutions'
 import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
 
 interface CarlRoadmapProps {
@@ -18,6 +20,7 @@ interface CarlRoadmapProps {
 
 type TrackMode = 'codetop' | 'carl'
 type StatusFilter = 'all' | 'todo' | 'done' | 'review'
+type DetailTab = 'guide' | 'code'
 
 export function CarlRoadmap({
   activeDate,
@@ -32,8 +35,13 @@ export function CarlRoadmap({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [onlyTopFreq, setOnlyTopFreq] = useState(false)
   const [keyword, setKeyword] = useState('')
+
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({})
   const [expandAll, setExpandAll] = useState(false)
+  const [detailTabs, setDetailTabs] = useState<Record<string, DetailTab>>({})
+  const [solutions, setSolutions] = useState<Record<string, SolutionDetail>>({})
+  const [loadingKeys, setLoadingKeys] = useState<Record<string, boolean>>({})
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   const groups = trackMode === 'codetop' ? CODETOP_GROUPS : CARL_CHAPTERS
   const sourceLabel = trackMode === 'codetop' ? 'CodeTop' : '代码随想录'
@@ -55,21 +63,60 @@ export function CarlRoadmap({
     return expandAll || Boolean(expandedKeys[key])
   }
 
-  function toggleExplain(key: string) {
-    if (expandAll) {
-      // Switching off global expandAll while keeping all others expanded is unnecessary;
-      // simply toggle off expandAll and collapse the clicked item.
-      setExpandAll(false)
-      setExpandedKeys({ [key]: false })
-      return
+  async function ensureSolutionLoaded(lcNumber: string) {
+    if (solutions[lcNumber] || loadingKeys[lcNumber]) return
+    setLoadingKeys((prev) => ({ ...prev, [lcNumber]: true }))
+    try {
+      const detail = await loadSolutionDetail(lcNumber)
+      if (detail) {
+        setSolutions((prev) => ({ ...prev, [lcNumber]: detail }))
+      }
+    } finally {
+      setLoadingKeys((prev) => ({ ...prev, [lcNumber]: false }))
     }
-    setExpandedKeys((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
-  function handleToggleExpandAll() {
+  async function toggleExplain(problem: AlgoProblem, preferredTab?: DetailTab) {
+    const currentlyOpen = isExpanded(problem.key)
+    const currentTab = detailTabs[problem.key] ?? 'guide'
+
+    if (currentlyOpen && (!preferredTab || preferredTab === currentTab)) {
+      if (expandAll) {
+        setExpandAll(false)
+        setExpandedKeys({ [problem.key]: false })
+      } else {
+        setExpandedKeys((prev) => ({ ...prev, [problem.key]: false }))
+      }
+      return
+    }
+
+    if (preferredTab) {
+      setDetailTabs((prev) => ({ ...prev, [problem.key]: preferredTab }))
+    }
+    setExpandedKeys((prev) => ({ ...prev, [problem.key]: true }))
+    await ensureSolutionLoaded(problem.lcNumber)
+  }
+
+  async function handleToggleExpandAll() {
     const next = !expandAll
     setExpandAll(next)
     setExpandedKeys({})
+    if (next) {
+      const all = await loadAllSolutions()
+      setSolutions((prev) => ({ ...prev, ...all }))
+    }
+  }
+
+  async function handleCopyCode(problemKey: string, code: string) {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopiedKey(problemKey)
+      window.setTimeout(() => {
+        setCopiedKey((prev) => (prev === problemKey ? null : prev))
+      }, 1500)
+    } catch {
+      // Clipboard API may be unavailable on non-HTTPS origins; ignore quietly
+    }
   }
 
   return (
@@ -82,7 +129,7 @@ export function CarlRoadmap({
               : '《代码随想录》系统刷题清单'}
           </h2>
           <p className="muted">
-            每题均附核心解题思路与复杂度分析；两份题单共享同题号进度，点击「+ 记入 {activeDate}」自动累加当日刷题数。
+            每题均含随想录风格详细讲解（核心直觉、步骤拆解、高频易错点）与逐行注释 Java 答案；两份题单共享同题号云端进度。
           </p>
         </div>
 
@@ -164,15 +211,15 @@ export function CarlRoadmap({
           <button
             type="button"
             className="mini-btn"
-            onClick={handleToggleExpandAll}
+            onClick={() => void handleToggleExpandAll()}
           >
-            {expandAll ? '收起全部思路' : '展开全部思路'}
+            {expandAll ? '收起全部详解' : '展开全部详解'}
           </button>
 
           <input
             type="search"
             className="search-input"
-            placeholder="按题号或题目名称搜索（如 146 / LRU / 反转链表）..."
+            placeholder="按题号、名称或算法思路搜索（如 146 / LRU / 背包）..."
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
           />
@@ -217,6 +264,9 @@ export function CarlRoadmap({
                   const inDraft = draftProblemIds.includes(problem.key)
                   const busy = updatingKey === problem.key
                   const expanded = isExpanded(problem.key)
+                  const activeDetailTab = detailTabs[problem.key] ?? 'guide'
+                  const detail = solutions[problem.lcNumber]
+                  const isLoadingDetail = Boolean(loadingKeys[problem.lcNumber])
 
                   return (
                     <li
@@ -267,11 +317,29 @@ export function CarlRoadmap({
                           <button
                             type="button"
                             className={`mini-btn ${
-                              expanded ? 'mini-btn-explain-open' : ''
+                              expanded && activeDetailTab === 'guide'
+                                ? 'mini-btn-explain-open'
+                                : ''
                             }`}
-                            onClick={() => toggleExplain(problem.key)}
+                            onClick={() => void toggleExplain(problem, 'guide')}
                           >
-                            {expanded ? '收起思路' : '解题思路'}
+                            {expanded && activeDetailTab === 'guide'
+                              ? '收起精讲'
+                              : '随想录精讲'}
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`mini-btn ${
+                              expanded && activeDetailTab === 'code'
+                                ? 'mini-btn-explain-open'
+                                : ''
+                            }`}
+                            onClick={() => void toggleExplain(problem, 'code')}
+                          >
+                            {expanded && activeDetailTab === 'code'
+                              ? '收起答案'
+                              : 'Java 注释答案'}
                           </button>
 
                           <div className="status-toggles">
@@ -327,15 +395,89 @@ export function CarlRoadmap({
                       </div>
 
                       {expanded && (
-                        <div className="explain-box">
-                          <p className="explain-text">
-                            <strong>思路要点：</strong>
-                            {problem.idea}
-                          </p>
-                          <p className="explain-meta">
-                            <strong>复杂度：</strong>
-                            {problem.complexity}
-                          </p>
+                        <div className="solution-drawer">
+                          <div className="solution-drawer-bar">
+                            <div className="segmented">
+                              <button
+                                type="button"
+                                className={`seg-btn ${
+                                  activeDetailTab === 'guide' ? 'seg-btn-active' : ''
+                                }`}
+                                onClick={() =>
+                                  setDetailTabs((prev) => ({
+                                    ...prev,
+                                    [problem.key]: 'guide',
+                                  }))
+                                }
+                              >
+                                随想录风格精讲
+                              </button>
+                              <button
+                                type="button"
+                                className={`seg-btn ${
+                                  activeDetailTab === 'code' ? 'seg-btn-active' : ''
+                                }`}
+                                onClick={() =>
+                                  setDetailTabs((prev) => ({
+                                    ...prev,
+                                    [problem.key]: 'code',
+                                  }))
+                                }
+                              >
+                                Java 逐行注释答案
+                              </button>
+                            </div>
+
+                            {activeDetailTab === 'code' && detail && (
+                              <button
+                                type="button"
+                                className="mini-btn"
+                                onClick={() =>
+                                  void handleCopyCode(problem.key, detail.javaCode)
+                                }
+                              >
+                                {copiedKey === problem.key ? '已复制 ✓' : '复制 Java 代码'}
+                              </button>
+                            )}
+                          </div>
+
+                          {isLoadingDetail || !detail ? (
+                            <p className="muted">正在加载精讲与注释代码...</p>
+                          ) : activeDetailTab === 'guide' ? (
+                            <div className="guide-sections">
+                              <div className="guide-section">
+                                <span className="explain-heading">一、核心直觉与切入思路</span>
+                                <p className="explain-text">{detail.intuition}</p>
+                              </div>
+
+                              <div className="guide-section">
+                                <span className="explain-heading">二、分步拆解</span>
+                                <ol className="guide-steps">
+                                  {detail.steps.map((step, idx) => (
+                                    <li key={idx}>{step}</li>
+                                  ))}
+                                </ol>
+                              </div>
+
+                              <div className="guide-section">
+                                <span className="explain-heading">三、高频易错点与边界</span>
+                                <ul className="explain-bullets">
+                                  {detail.pitfalls.map((pitfall, idx) => (
+                                    <li key={idx}>{pitfall}</li>
+                                  ))}
+                                </ul>
+                              </div>
+
+                              <p className="explain-meta">
+                                <strong>复杂度分析：</strong>
+                                {problem.complexity}
+                              </p>
+                            </div>
+                          ) : (
+                            <pre className="code-block">
+                              <code>{detail.javaCode}</code>
+                            </pre>
+                          )}
                         </div>
                       )}
                     </li>
