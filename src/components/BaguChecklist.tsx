@@ -4,7 +4,6 @@ import type { BaguTopic } from '../data/curriculum'
 import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
 
 interface BaguChecklistProps {
-  activeDate: string
   draftTopicIds: string[]
   progressMap: ProgressMap
   updatingKey: string | null
@@ -15,7 +14,6 @@ interface BaguChecklistProps {
 type StatusFilter = 'all' | 'todo' | 'done' | 'review'
 
 export function BaguChecklist({
-  activeDate,
   draftTopicIds,
   progressMap,
   updatingKey,
@@ -52,12 +50,14 @@ export function BaguChecklist({
   return (
     <section className="card curriculum-card">
       <div className="section-head">
-        <div>
-          <h2>Java 后端实习高频八股清单</h2>
-          <p className="muted">
-            每个专题均附核心原理讲解与面试高频追问；点击「查看讲解」快速复习，点击「+ 填入 {activeDate} 学习」一键写入当日记录。
-          </p>
-        </div>
+        <h2>Java 八股</h2>
+        <button
+          type="button"
+          className="mini-btn"
+          onClick={handleToggleExpandAll}
+        >
+          {expandAll ? '全部收起' : '全部展开'}
+        </button>
       </div>
 
       <div className="filter-toolbar">
@@ -67,7 +67,7 @@ export function BaguChecklist({
             className={`pill ${selectedModule === 'all' ? 'pill-active' : ''}`}
             onClick={() => setSelectedModule('all')}
           >
-            全部模块
+            全部
           </button>
           {JAVA_BAGU_MODULES.map((mod) => {
             const mastered = mod.topics.filter(
@@ -90,8 +90,8 @@ export function BaguChecklist({
           <div className="segmented">
             {(
               [
-                ['all', '全部专题'],
-                ['todo', '未复习'],
+                ['all', '全部'],
+                ['todo', '未学'],
                 ['done', '已掌握'],
                 ['review', '需巩固'],
               ] as const
@@ -106,14 +106,6 @@ export function BaguChecklist({
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            className="mini-btn"
-            onClick={handleToggleExpandAll}
-          >
-            {expandAll ? '收起全部讲解' : '展开全部讲解'}
-          </button>
         </div>
       </div>
 
@@ -138,7 +130,7 @@ export function BaguChecklist({
               <div className="chapter-header">
                 <h3>{mod.title}</h3>
                 <span className="muted">
-                  已掌握 {masteredInMod} / {mod.topics.length}
+                  {masteredInMod}/{mod.topics.length}
                 </span>
               </div>
 
@@ -168,7 +160,7 @@ export function BaguChecklist({
                               <span className="badge badge-count">{topic.source}</span>
                             )}
                           </div>
-                          <p className="bagu-prompts">自测追问：{topic.prompts}</p>
+                          <p className="bagu-prompts">{topic.prompts}</p>
                         </div>
 
                         <div className="problem-controls">
@@ -179,7 +171,7 @@ export function BaguChecklist({
                             }`}
                             onClick={() => toggleExplain(topic.key)}
                           >
-                            {expanded ? '收起讲解' : '查看讲解'}
+                            {expanded ? '收起' : '讲解'}
                           </button>
 
                           <div className="status-toggles">
@@ -223,14 +215,13 @@ export function BaguChecklist({
                             } btn-compact`}
                             onClick={() => void onAddTopicToDraft(mod.title, topic)}
                           >
-                            {inDraft ? '已在当日记录' : `+ 填入 ${activeDate} 学习`}
+                            {inDraft ? '已记入' : '+ 记入'}
                           </button>
                         </div>
                       </div>
 
                       {expanded && (
                         <div className="explain-box">
-                          <span className="explain-heading">核心知识点讲解</span>
                           <ul className="explain-bullets">
                             {topic.explanation.map((point, index) => (
                               <li key={index}>{point}</li>

@@ -415,17 +415,14 @@ export function ProjectsPanel({
     <section className="projects-layout">
       <aside className="card projects-sidebar">
         <div className="section-head">
-          <div>
-            <h2>我的实习项目</h2>
-            <p className="muted">同步追踪开发进度与面试答辩话术。</p>
-          </div>
+          <h2>项目</h2>
           {projects.length > 0 && (
             <button
               type="button"
               className="btn btn-secondary btn-compact"
               onClick={() => setShowTemplates((prev) => !prev)}
             >
-              {showTemplates ? '收起模板' : '+ 新建项目'}
+              {showTemplates ? '收起' : '+ 新建'}
             </button>
           )}
         </div>
@@ -448,15 +445,10 @@ export function ProjectsPanel({
         )}
 
         <div className="project-list-wrap">
-          <span className="history-block-label">
-            已创建项目（{projects.length}）
-          </span>
           {loading ? (
-            <p className="empty-state">正在加载项目列表...</p>
+            <p className="empty-state">加载中...</p>
           ) : projects.length === 0 ? (
-            <p className="empty-state">
-              暂无项目，点击上方任一模板即可创建你的第一个简历项目工作台。
-            </p>
+            <p className="empty-state">从上方模板新建项目</p>
           ) : (
             <ul className="project-nav-list">
               {projects.map((project) => {
@@ -479,7 +471,7 @@ export function ProjectsPanel({
                         </span>
                       </div>
                       <span className="muted">
-                        任务进度：{done} / {total}
+                        {done}/{total}
                       </span>
                     </button>
                   </li>
@@ -492,28 +484,28 @@ export function ProjectsPanel({
 
       <div className="card project-workspace">
         {!draft || !selectedProject ? (
-          <div className="empty-state">
-            请在左侧选择一个项目，或点击模板新建项目开始整理架构与面试话术。
-          </div>
+          <div className="empty-state">选择一个项目</div>
         ) : (
           <div className="stack">
             <div className="section-head">
-              <div>
+              <div className="badge-group">
                 <h2>{draft.name || '未命名项目'}</h2>
-                <p className="muted">
-                  当前状态：{PROJECT_STAGE_LABELS[draft.stage]} · 里程碑完成度{' '}
-                  {completedMilestones}/{totalMilestones}（{completionPct}%）
-                </p>
+                <span className={`stage-badge stage-${draft.stage}`}>
+                  {PROJECT_STAGE_LABELS[draft.stage]}
+                </span>
+                <span className="muted">
+                  {completedMilestones}/{totalMilestones}
+                </span>
               </div>
 
               <div className="project-header-actions">
-                {isDirty && <span className="badge badge-dirty">未保存修改</span>}
+                {isDirty && <span className="badge badge-dirty">未保存</span>}
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"
                   onClick={handlePushToDailyLog}
                 >
-                  + 记入 {activeDate} 学习
+                  + 打卡
                 </button>
                 <button
                   type="button"
@@ -521,7 +513,7 @@ export function ProjectsPanel({
                   disabled={saving}
                   onClick={() => void handleSaveProject()}
                 >
-                  {saving ? '保存中...' : '保存项目'}
+                  {saving ? '保存中...' : '保存'}
                 </button>
                 <button
                   type="button"
@@ -551,21 +543,21 @@ export function ProjectsPanel({
                 className={`seg-btn ${subTab === 'overview' ? 'seg-btn-active' : ''}`}
                 onClick={() => setSubTab('overview')}
               >
-                跟进任务与概览
+                概览
               </button>
               <button
                 type="button"
                 className={`seg-btn ${subTab === 'architecture' ? 'seg-btn-active' : ''}`}
                 onClick={() => setSubTab('architecture')}
               >
-                STAR 简介与架构难点
+                架构与难点
               </button>
               <button
                 type="button"
                 className={`seg-btn ${subTab === 'interview' ? 'seg-btn-active' : ''}`}
                 onClick={() => setSubTab('interview')}
               >
-                面试追问话术
+                面试话术
               </button>
             </div>
 
@@ -584,7 +576,7 @@ export function ProjectsPanel({
                   </label>
 
                   <label className="field">
-                    <span>当前推进阶段</span>
+                    <span>阶段</span>
                     <select
                       className="select-input"
                       value={draft.stage}
@@ -611,7 +603,7 @@ export function ProjectsPanel({
 
                 <div className="form-row">
                   <label className="field">
-                    <span>核心技术栈</span>
+                    <span>技术栈</span>
                     <input
                       type="text"
                       placeholder="Spring Boot, MySQL, Redis, RabbitMQ..."
@@ -624,7 +616,7 @@ export function ProjectsPanel({
 
                   <div className="field">
                     <div className="field-label-row">
-                      <span>代码仓库 / 文档链接（选填）</span>
+                      <span>仓库链接</span>
                       {draft.repo_url.trim() && (
                         <a
                           href={draft.repo_url.trim()}
@@ -632,7 +624,7 @@ export function ProjectsPanel({
                           rel="noreferrer"
                           className="link-btn"
                         >
-                          打开链接 ↗
+                          打开 ↗
                         </a>
                       )}
                     </div>
@@ -649,9 +641,9 @@ export function ProjectsPanel({
 
                 <div className="milestone-box">
                   <div className="field-label-row">
-                    <strong>项目里程碑与待办拆解</strong>
+                    <strong>里程碑</strong>
                     <span className="muted">
-                      已完成 {completedMilestones} / {totalMilestones}（{completionPct}%）
+                      {completedMilestones}/{totalMilestones}（{completionPct}%）
                     </span>
                   </div>
 
@@ -691,7 +683,7 @@ export function ProjectsPanel({
                     <input
                       type="text"
                       className="search-input"
-                      placeholder="新增具体待办（例如：补充 JMeter 200 并发压测报告）..."
+                      placeholder="新增待办..."
                       value={newMilestoneText}
                       onChange={(event) => setNewMilestoneText(event.target.value)}
                       onKeyDown={(event) => {
@@ -706,7 +698,7 @@ export function ProjectsPanel({
                       className="btn btn-secondary btn-compact"
                       onClick={handleAddMilestone}
                     >
-                      添加任务
+                      添加
                     </button>
                   </div>
                 </div>
@@ -716,7 +708,7 @@ export function ProjectsPanel({
             {subTab === 'architecture' && (
               <div className="stack">
                 <label className="field">
-                  <span>1 分钟 STAR 电梯演讲（面试开场自我介绍用）</span>
+                  <span>STAR 简介</span>
                   <textarea
                     rows={5}
                     value={draft.pitch}
@@ -727,7 +719,7 @@ export function ProjectsPanel({
                 </label>
 
                 <label className="field">
-                  <span>核心架构与技术选型理由（为什么用而不是简单堆组件）</span>
+                  <span>架构与选型</span>
                   <textarea
                     rows={6}
                     value={draft.architecture_notes}
@@ -738,7 +730,7 @@ export function ProjectsPanel({
                 </label>
 
                 <label className="field">
-                  <span>核心难点与可验证压测指标（记录真实对比数据与环境条件）</span>
+                  <span>难点与压测指标</span>
                   <textarea
                     rows={6}
                     value={draft.highlights}
@@ -754,13 +746,13 @@ export function ProjectsPanel({
               <div className="stack">
                 <div className="field">
                   <div className="field-label-row">
-                    <span>高频面试官追问与规范回答话术</span>
+                    <span>面试追问</span>
                     <button
                       type="button"
                       className="btn-template"
                       onClick={handleAppendQaSnippet}
                     >
-                      + 插入标准追问复盘块
+                      + 追问模板
                     </button>
                   </div>
                   <textarea

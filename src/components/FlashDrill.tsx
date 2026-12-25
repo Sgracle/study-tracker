@@ -157,7 +157,6 @@ export function FlashDrill({
 
   const [slashedKeys, setSlashedKeys] = useState<string[]>([])
   const [reviewKeys, setReviewKeys] = useState<string[]>([])
-  const [requeuedCount, setRequeuedCount] = useState<number>(0)
   const [streak, setStreak] = useState<number>(0)
   const [roundLogged, setRoundLogged] = useState<boolean>(false)
 
@@ -181,7 +180,6 @@ export function FlashDrill({
       setExitDir(null)
       setSlashedKeys([])
       setReviewKeys([])
-      setRequeuedCount(0)
       setStreak(0)
       setRoundLogged(false)
     },
@@ -216,7 +214,6 @@ export function FlashDrill({
             })
             return copy
           })
-          setRequeuedCount((prev) => prev + 1)
         }
       }
 
@@ -383,10 +380,12 @@ export function FlashDrill({
     <section className="pop-stage">
       <header className="pop-hud">
         <div className="pop-hud-left">
-          <span className="pop-brand">⚡ 八股速刷</span>
-          <span className="pop-pool-tag">{POOL_LABELS[pool]}</span>
+          <span className="pop-brand">⚡ 速刷</span>
+          {pool !== 'all' && (
+            <span className="pop-pool-tag">{POOL_LABELS[pool]}</span>
+          )}
           {streak >= 2 && (
-            <span className="pop-streak-badge">连斩 ×{streak}</span>
+            <span className="pop-streak-badge">×{streak}</span>
           )}
         </div>
 
@@ -396,7 +395,7 @@ export function FlashDrill({
             className={`pop-hud-btn ${showSettings ? 'pop-hud-btn-active' : ''}`}
             onClick={() => setShowSettings((prev) => !prev)}
           >
-            {showSettings ? '收起筛选' : '选专题 / 题量'}
+            {showSettings ? '收起' : '筛选'}
           </button>
           <button
             type="button"
@@ -467,11 +466,10 @@ export function FlashDrill({
         <div className="pop-progress">
           <div className="pop-progress-info">
             <span>
-              第{' '}
               <strong>
                 {Math.min(cursor + (isRoundFinished ? 0 : 1), totalInDeck)}
               </strong>{' '}
-              / {totalInDeck} 张（纯八股 · 共收录 {ALL_BAGU_CARDS.length} 个考点）
+              / {totalInDeck}
             </span>
             <span className="pop-score-strip">
               <em className="pop-score-lime">已斩 {slashedKeys.length}</em>
@@ -489,11 +487,7 @@ export function FlashDrill({
 
       {totalInDeck === 0 ? (
         <article className="pop-card pop-card-center">
-          <span className="pop-chip pop-chip-yellow">当前分组为空</span>
-          <h3 className="pop-title">暂无待重练的八股错题</h3>
-          <p className="pop-subtext">
-            切换回「全部八股」或任意专项模块即可继续通勤速刷。
-          </p>
+          <h3 className="pop-title">暂无待重练考点</h3>
           <button
             type="button"
             className="pop-cta-lime"
@@ -502,16 +496,12 @@ export function FlashDrill({
               startNewRound('all', roundSize, unmasteredFirst)
             }}
           >
-            切回全部八股开刷
+            切回全部八股
           </button>
         </article>
       ) : isRoundFinished ? (
         <article className="pop-card pop-card-center pop-summary-card">
-          <span className="pop-chip pop-chip-lime">本轮达成</span>
-          <h2 className="pop-summary-title">本轮八股速刷完成</h2>
-          <p className="pop-subtext">
-            掌握状态已实时同步云端（本轮薄弱点回炉重测 {requeuedCount} 次）
-          </p>
+          <h2 className="pop-summary-title">本轮完成</h2>
 
           <div className="pop-summary-grid">
             <div className="pop-stat-box pop-stat-lime">
@@ -519,11 +509,11 @@ export function FlashDrill({
               <strong>{slashedKeys.length}</strong>
             </div>
             <div className="pop-stat-box pop-stat-pink">
-              <span>待重练</span>
+              <span>重练</span>
               <strong>{reviewKeys.length}</strong>
             </div>
             <div className="pop-stat-box pop-stat-cyan">
-              <span>本轮卡数</span>
+              <span>总计</span>
               <strong>{totalInDeck}</strong>
             </div>
           </div>
@@ -537,8 +527,8 @@ export function FlashDrill({
                 onClick={handleLogRound}
               >
                 {roundLogged
-                  ? `已写入 ${activeDate} 打卡草稿 ✓`
-                  : `把本轮已斩 ${slashedKeys.length} 个八股考点记入 ${activeDate} 打卡`}
+                  ? `已写入 ${activeDate} ✓`
+                  : `记入 ${activeDate} 打卡（${slashedKeys.length}）`}
               </button>
             )}
             <button
@@ -546,7 +536,7 @@ export function FlashDrill({
               className="pop-cta-violet"
               onClick={() => startNewRound(pool, roundSize, unmasteredFirst)}
             >
-              再来一轮（{roundSize} 张）
+              再来一轮
             </button>
           </div>
         </article>
@@ -556,7 +546,7 @@ export function FlashDrill({
             <div className="pop-deck-zone">
               {nextCard && (
                 <div className="pop-card-ghost" aria-hidden="true">
-                  <span className="pop-ghost-label">下一张：{nextCard.title}</span>
+                  <span className="pop-ghost-label">{nextCard.title}</span>
                 </div>
               )}
 
@@ -607,7 +597,7 @@ export function FlashDrill({
                       </span>
                     )}
                     {currentCard.isRequeue && (
-                      <span className="pop-chip pop-chip-pink">回炉重测</span>
+                      <span className="pop-chip pop-chip-pink">重测</span>
                     )}
                   </div>
                 </div>
@@ -617,28 +607,17 @@ export function FlashDrill({
 
                   {!revealed ? (
                     <div className="pop-front-cue">
-                      <p className="pop-prompt-box">
-                        <strong>高频追问：</strong>
-                        {currentCard.prompts}
-                      </p>
-                      <div className="pop-tap-hint">
-                        <span>单击卡片任意处查看精讲要点</span>
-                        <span>← 左滑重练 · 右滑已斩 →</span>
-                      </div>
+                      <p className="pop-prompt-box">{currentCard.prompts}</p>
                     </div>
                   ) : (
                     <div className="pop-back-content">
                       <div className="pop-explain-panel">
-                        <span className="pop-section-tag">核心原理精讲</span>
                         <ul className="pop-bullets">
                           {currentCard.explanation.map((point, idx) => (
                             <li key={idx}>{point}</li>
                           ))}
                         </ul>
                       </div>
-                      <p className="pop-flip-back-hint">
-                        再次单击收起 · 左滑重练 / 右滑已斩
-                      </p>
                     </div>
                   )}
                 </div>
@@ -653,7 +632,6 @@ export function FlashDrill({
                 onClick={() => triggerSwipeExit('left')}
               >
                 <strong>← 重练</strong>
-                <span>左滑 · 3张后再见</span>
               </button>
 
               <button
@@ -663,7 +641,6 @@ export function FlashDrill({
                 onClick={() => setRevealed((prev) => !prev)}
               >
                 <strong>{revealed ? '收起' : '翻面'}</strong>
-                <span>单击卡片</span>
               </button>
 
               <button
@@ -673,13 +650,8 @@ export function FlashDrill({
                 onClick={() => triggerSwipeExit('right')}
               >
                 <strong>已斩 →</strong>
-                <span>右滑 · 标记掌握</span>
               </button>
             </div>
-
-            <p className="pop-kbd-hint">
-              键盘快捷键：Space 翻面 · ← 重练 · → 已斩
-            </p>
           </>
         )
       )}

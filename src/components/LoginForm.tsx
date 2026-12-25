@@ -28,9 +28,7 @@ export function LoginForm() {
     <main className="auth-shell">
       <section className="card auth-card">
         <header className="auth-header">
-          <p className="eyebrow">STUDY TRACKER</p>
-          <h1>实习备考记录</h1>
-          <p className="muted">使用你在 Supabase 后台创建的个人账号登录。</p>
+          <h1>实习备考</h1>
         </header>
 
         <form className="stack" onSubmit={handleSubmit}>

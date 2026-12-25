@@ -21,19 +21,14 @@ export function HistoryList({
   return (
     <section className="card history-card">
       <div className="section-head">
-        <div>
-          <h2>历史记录</h2>
-          <p className="muted">按日期倒序展示，点击“编辑”可载入左侧修改。</p>
-        </div>
-        <span className="muted count-text">共 {logs.length} 条</span>
+        <h2>历史记录</h2>
+        <span className="muted count-text">{logs.length}</span>
       </div>
 
       {loading ? (
-        <p className="empty-state">正在加载云端记录...</p>
+        <p className="empty-state">加载中...</p>
       ) : logs.length === 0 ? (
-        <p className="empty-state">
-          暂无云端记录。完成填写后点击「保存到云端」，记录将在此处同步展示。
-        </p>
+        <p className="empty-state">暂无记录</p>
       ) : (
         <ul className="history-list">
           {logs.map((log) => {
@@ -102,14 +97,12 @@ export function HistoryList({
 
                 {log.study_content.trim() && (
                   <div className="history-block">
-                    <span className="history-block-label">学习内容</span>
                     <p className="history-text">{log.study_content}</p>
                   </div>
                 )}
 
                 {log.summary.trim() && (
-                  <div className="history-block">
-                    <span className="history-block-label">复盘总结</span>
+                  <div className="history-block history-summary-block">
                     <p className="history-text">{log.summary}</p>
                   </div>
                 )}

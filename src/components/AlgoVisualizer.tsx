@@ -598,10 +598,11 @@ export function AlgoVisualizer({
 
   return (
     <div className={`viz-shell ${variant === 'pop' ? 'viz-shell-pop' : ''}`}>
-      <div className="viz-header">
-        <span className="viz-badge">原理动图</span>
-        <span className="viz-example">{animation.example}</span>
-      </div>
+      {animation.example && (
+        <div className="viz-header">
+          <span className="viz-example">{animation.example}</span>
+        </div>
+      )}
 
       <div className="viz-stage-card">
         <div className="viz-stage">

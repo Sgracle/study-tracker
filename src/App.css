@@ -3464,6 +3464,12 @@
   border: 1px dashed var(--border);
 }
 
+.history-summary-block {
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+  color: var(--text-muted);
+}
+
 @media (max-width: 640px) {
   .stats-toggle-bar {
     padding: 9px 11px;

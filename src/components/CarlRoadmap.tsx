@@ -91,16 +91,7 @@ export function CarlRoadmap() {
   return (
     <section className="card curriculum-card">
       <div className="section-head">
-        <div>
-          <h2>
-            {trackMode === 'codetop'
-              ? 'CodeTop 官网高频 Top 100 一站式学习'
-              : '《代码随想录》系统专题一站式学习'}
-          </h2>
-          <p className="muted">
-            点击任意题目展开完整学习工作区：原题描述 → 原理动图 → 随想录精讲 → 逐行注释 Java 答案。
-          </p>
-        </div>
+        <h2>{trackMode === 'codetop' ? 'CodeTop Top 100' : '代码随想录'}</h2>
 
         <div className="track-switcher" role="tablist" aria-label="题单路线切换">
           <button
@@ -108,7 +99,7 @@ export function CarlRoadmap() {
             className={`seg-btn ${trackMode === 'codetop' ? 'seg-btn-active' : ''}`}
             onClick={() => handleTrackSwitch('codetop')}
           >
-            CodeTop Top 100
+            CodeTop 100
           </button>
           <button
             type="button"
@@ -127,7 +118,7 @@ export function CarlRoadmap() {
             className={`pill ${selectedGroup === 'all' ? 'pill-active' : ''}`}
             onClick={() => setSelectedGroup('all')}
           >
-            全部专题
+            全部
           </button>
           {groups.map((group) => (
             <button
@@ -148,14 +139,14 @@ export function CarlRoadmap() {
               className={`mini-btn ${onlyTopFreq ? 'mini-btn-freq-active' : ''}`}
               onClick={() => setOnlyTopFreq((prev) => !prev)}
             >
-              {onlyTopFreq ? '✓ 仅看 Top 40 极高频' : '筛选 Top 40 极高频'}
+              {onlyTopFreq ? '✓ Top 40' : 'Top 40'}
             </button>
           )}
 
           <input
             type="search"
             className="search-input"
-            placeholder="按题号、名称或算法思路搜索（如 146 / LRU / 链表）..."
+            placeholder="搜索题号或名称..."
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
           />
@@ -181,7 +172,7 @@ export function CarlRoadmap() {
             <div key={group.id} className="chapter-block">
               <div className="chapter-header">
                 <h3>{group.title}</h3>
-                <span className="muted">共 {filteredProblems.length} 题</span>
+                <span className="muted">{filteredProblems.length}</span>
               </div>
 
               <ul className="problem-list">
@@ -234,14 +225,14 @@ export function CarlRoadmap() {
                                   : 'freq-normal'
                               }`}
                             >
-                              考频 {problem.codetopFreq}
+                              ×{problem.codetopFreq}
                             </span>
                           )}
                           <span className="problem-title-text">{displayTitle}</span>
                         </div>
 
-                        <span className="problem-expand-cue">
-                          {expanded ? '收起 ▴' : '学习 ▾'}
+                        <span className="problem-expand-cue" aria-hidden="true">
+                          {expanded ? '▴' : '▾'}
                         </span>
                       </button>
 
@@ -263,7 +254,7 @@ export function CarlRoadmap() {
                                   }))
                                 }
                               >
-                                题目描述
+                                题目
                               </button>
                               <button
                                 type="button"
@@ -279,7 +270,7 @@ export function CarlRoadmap() {
                                   }))
                                 }
                               >
-                                动图演示
+                                动图
                               </button>
                               <button
                                 type="button"
@@ -295,7 +286,7 @@ export function CarlRoadmap() {
                                   }))
                                 }
                               >
-                                随想录精讲
+                                精讲
                               </button>
                               <button
                                 type="button"
@@ -311,7 +302,7 @@ export function CarlRoadmap() {
                                   }))
                                 }
                               >
-                                Java 答案
+                                Java
                               </button>
                             </div>
 
@@ -329,7 +320,7 @@ export function CarlRoadmap() {
                                 >
                                   {copiedKey === problem.key
                                     ? '已复制 ✓'
-                                    : '复制代码'}
+                                    : '复制'}
                                 </button>
                               )}
                               <a
@@ -338,42 +329,35 @@ export function CarlRoadmap() {
                                 rel="noreferrer"
                                 className="mini-btn drawer-lc-link"
                               >
-                                力扣原题 ↗
+                                力扣 ↗
                               </a>
                             </div>
                           </div>
 
                           {activeDetailTab === 'statement' ? (
                             isLoading || !stmt ? (
-                              <p className="muted">正在加载题目描述...</p>
+                              <p className="muted">加载中...</p>
                             ) : (
                               <div className="statement-box">
                                 <p className="statement-desc">{stmt.description}</p>
                                 <div className="example-list">
                                   {stmt.examples.map((ex, idx) => (
                                     <div key={idx} className="example-card">
-                                      <span className="example-label">
-                                        示例 {idx + 1}
-                                      </span>
                                       <div className="example-line">
-                                        <strong>输入：</strong>
+                                        <strong>输入</strong>
                                         <code>{ex.input}</code>
                                       </div>
                                       <div className="example-line">
-                                        <strong>输出：</strong>
+                                        <strong>输出</strong>
                                         <code>{ex.output}</code>
                                       </div>
                                       {ex.note && (
-                                        <p className="example-note">
-                                          <strong>解释：</strong>
-                                          {ex.note}
-                                        </p>
+                                        <p className="example-note">{ex.note}</p>
                                       )}
                                     </div>
                                   ))}
                                 </div>
                                 <p className="constraints-line">
-                                  <strong>数据规模与要求：</strong>
                                   {stmt.constraints}
                                 </p>
                               </div>
@@ -385,21 +369,19 @@ export function CarlRoadmap() {
                                 animation={anim}
                               />
                             ) : (
-                              <p className="muted">正在加载原理动画演示...</p>
+                              <p className="muted">加载中...</p>
                             )
                           ) : isLoading || !detail ? (
-                            <p className="muted">正在加载精讲与注释代码...</p>
+                            <p className="muted">加载中...</p>
                           ) : activeDetailTab === 'guide' ? (
                             <div className="guide-sections">
                               <div className="guide-section">
-                                <span className="explain-heading">
-                                  一、核心直觉与切入思路
-                                </span>
+                                <span className="explain-heading">思路</span>
                                 <p className="explain-text">{detail.intuition}</p>
                               </div>
 
                               <div className="guide-section">
-                                <span className="explain-heading">二、分步拆解</span>
+                                <span className="explain-heading">步骤</span>
                                 <ol className="guide-steps">
                                   {detail.steps.map((step, idx) => (
                                     <li key={idx}>{step}</li>
@@ -408,9 +390,7 @@ export function CarlRoadmap() {
                               </div>
 
                               <div className="guide-section">
-                                <span className="explain-heading">
-                                  三、高频易错点与边界
-                                </span>
+                                <span className="explain-heading">边界</span>
                                 <ul className="explain-bullets">
                                   {detail.pitfalls.map((pitfall, idx) => (
                                     <li key={idx}>{pitfall}</li>
@@ -418,10 +398,7 @@ export function CarlRoadmap() {
                                 </ul>
                               </div>
 
-                              <p className="explain-meta">
-                                <strong>复杂度分析：</strong>
-                                {problem.complexity}
-                              </p>
+                              <p className="explain-meta">{problem.complexity}</p>
                             </div>
                           ) : (
                             <pre className="code-block">

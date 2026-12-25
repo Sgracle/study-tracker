@@ -55,18 +55,12 @@ export function LogEditor({
 
   return (
     <form className="checkin-cards" onSubmit={handleSubmit}>
-      {/* Big Card 1: Date + Big Problem Counter + Linked CodeTop Tags */}
       <section className="card big-card big-card-counter">
         <div className="section-head">
-          <div>
-            <span className="big-card-kicker">01 · 今日刷题计数</span>
-            <h2>日期与刷题量</h2>
-          </div>
+          <h2>刷题计数</h2>
           <div className="badge-group">
             {isDirty && <span className="badge badge-dirty">未保存</span>}
-            <span className={`badge ${isExisting ? 'badge-saved' : 'badge-new'}`}>
-              {isExisting ? '已同步云端' : '今日新建'}
-            </span>
+            {isExisting && <span className="badge badge-saved">已同步</span>}
           </div>
         </div>
 
@@ -85,14 +79,13 @@ export function LogEditor({
               className="btn btn-secondary btn-compact"
               onClick={() => onDateChange(today)}
             >
-              回到今天
+              今天
             </button>
           )}
         </div>
 
         <div className="big-counter-hero">
           <div className="big-counter-display">
-            <span className="big-counter-label">当日完成算法题</span>
             <div className="big-counter-number-wrap">
               <input
                 type="number"
@@ -126,21 +119,21 @@ export function LogEditor({
               className="delta-btn delta-btn-plus"
               onClick={() => adjustProblems(1)}
             >
-              +1 题
+              +1
             </button>
             <button
               type="button"
               className="delta-btn delta-btn-plus"
               onClick={() => adjustProblems(3)}
             >
-              +3 题
+              +3
             </button>
             <button
               type="button"
               className="delta-btn delta-btn-plus"
               onClick={() => adjustProblems(5)}
             >
-              +5 题
+              +5
             </button>
           </div>
         </div>
@@ -177,25 +170,21 @@ export function LogEditor({
             className="btn btn-chip"
             onClick={() => onJumpTab('carl')}
           >
-            去 CodeTop 题单勾题 +
+            打开题单
           </button>
           <button
             type="button"
             className="btn btn-chip"
             onClick={() => onJumpTab('flash')}
           >
-            去八股速刷 ⚡
+            ⚡ 速刷
           </button>
         </div>
       </section>
 
-      {/* Big Card 2: Today's Study Content & Linked Bagu Topics */}
       <section className="card big-card">
         <div className="section-head">
-          <div>
-            <span className="big-card-kicker">02 · 今日学习内容</span>
-            <h2>八股、题单与项目进展</h2>
-          </div>
+          <h2>学习内容</h2>
           <div className="template-bar">
             {STUDY_CONTENT_TEMPLATES.map((tpl) => (
               <button
@@ -235,7 +224,7 @@ export function LogEditor({
         <div className="field">
           <textarea
             rows={5}
-            placeholder="记录今天复习的八股考点、刷的算法题或推进的项目模块；也可点下方按钮直接点选导入..."
+            placeholder="记录今日八股、算法与项目进度..."
             value={draft.study_content}
             onChange={(event) => onDraftChange({ study_content: event.target.value })}
           />
@@ -247,25 +236,21 @@ export function LogEditor({
             className="btn btn-chip"
             onClick={() => onJumpTab('bagu')}
           >
-            从八股清单点选 +
+            八股清单
           </button>
           <button
             type="button"
             className="btn btn-chip"
             onClick={() => onJumpTab('projects')}
           >
-            记录实习项目进展 +
+            实习项目
           </button>
         </div>
       </section>
 
-      {/* Big Card 3: Summary & Big Primary Save Action */}
       <section className="card big-card">
         <div className="section-head">
-          <div>
-            <span className="big-card-kicker">03 · 复盘总结与保存</span>
-            <h2>沉淀卡点与明日计划</h2>
-          </div>
+          <h2>复盘总结</h2>
           <div className="template-bar">
             {SUMMARY_TEMPLATES.map((tpl) => (
               <button
@@ -283,7 +268,7 @@ export function LogEditor({
         <div className="field">
           <textarea
             rows={4}
-            placeholder="点击右上角快捷模板一键填入复盘框架，写完点击下方大按钮保存至云端..."
+            placeholder="卡点、收获与明日计划..."
             value={draft.summary}
             onChange={(event) => onDraftChange({ summary: event.target.value })}
           />
@@ -305,11 +290,7 @@ export function LogEditor({
           className="btn btn-primary big-save-btn"
           disabled={saving}
         >
-          {saving
-            ? '正在同步至云端...'
-            : isExisting
-              ? `更新 ${draft.log_date} 云端打卡记录`
-              : `保存 ${draft.log_date} 今日打卡`}
+          {saving ? '保存中...' : isExisting ? '更新记录' : '保存打卡'}
         </button>
       </section>
     </form>

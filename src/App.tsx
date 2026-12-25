@@ -390,10 +390,7 @@ function Dashboard({ session }: DashboardProps) {
       {!isFlashMode && (
         <>
           <header className="topbar">
-            <div>
-              <p className="eyebrow">JAVA INTERNSHIP PREP</p>
-              <h1>实习备考记录与题单追踪</h1>
-            </div>
+            <h1>实习备考</h1>
             <div className="topbar-right">
               <span className="user-email">{session.user.email}</span>
               <button
@@ -401,7 +398,7 @@ function Dashboard({ session }: DashboardProps) {
                 className="btn btn-secondary"
                 onClick={handleSignOut}
               >
-                退出登录
+                退出
               </button>
             </div>
           </header>
@@ -416,28 +413,28 @@ function Dashboard({ session }: DashboardProps) {
           className={`tab-btn ${activeTab === 'carl' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('carl')}
         >
-          CodeTop 题单
+          题单
         </button>
         <button
           type="button"
           className={`tab-btn ${activeTab === 'bagu' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('bagu')}
         >
-          Java 八股
+          八股
         </button>
         <button
           type="button"
           className={`tab-btn tab-btn-flash ${activeTab === 'flash' ? 'tab-btn-flash-active' : ''}`}
           onClick={() => handleTabChange('flash')}
         >
-          ⚡ 八股速刷
+          ⚡ 速刷
         </button>
         <button
           type="button"
           className={`tab-btn ${activeTab === 'daily' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('daily')}
         >
-          每日打卡
+          打卡
           {isDirty && <span className="tab-dot" aria-hidden="true" />}
         </button>
         <button
@@ -445,7 +442,7 @@ function Dashboard({ session }: DashboardProps) {
           className={`tab-btn ${activeTab === 'projects' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('projects')}
         >
-          实习项目
+          项目
         </button>
       </nav>
 
@@ -463,9 +460,9 @@ function Dashboard({ session }: DashboardProps) {
       {isDirty && activeTab !== 'daily' && (
         <div className="unsaved-banner">
           <span>
-            <strong>{draft.log_date}</strong> 的打卡草稿有未保存修改（当前刷题{' '}
-            <strong>{draft.problems_solved}</strong> 题，八股{' '}
-            <strong>{draft.studied_topic_ids.length}</strong> 项）
+            <strong>{draft.log_date}</strong> 有未保存更改（刷题{' '}
+            <strong>{draft.problems_solved}</strong> · 八股{' '}
+            <strong>{draft.studied_topic_ids.length}</strong>）
           </span>
           <div className="unsaved-actions">
             <button
@@ -473,7 +470,7 @@ function Dashboard({ session }: DashboardProps) {
               className="btn btn-secondary btn-compact"
               onClick={() => setActiveTab('daily')}
             >
-              去补充复盘总结
+              编辑
             </button>
             <button
               type="button"
@@ -481,7 +478,7 @@ function Dashboard({ session }: DashboardProps) {
               disabled={saving}
               onClick={() => void handleSave()}
             >
-              {saving ? '保存中...' : '立即保存到云端'}
+              {saving ? '保存中...' : '保存'}
             </button>
           </div>
         </div>
@@ -534,7 +531,6 @@ function Dashboard({ session }: DashboardProps) {
       {activeTab === 'bagu' && (
         <main>
           <BaguChecklist
-            activeDate={draft.log_date}
             draftTopicIds={draft.studied_topic_ids}
             progressMap={progressMap}
             updatingKey={updatingProgressKey}
