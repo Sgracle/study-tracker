@@ -456,7 +456,7 @@ export function FlashDrill({
   const rotationDeg = dragX * 0.045
   const dragProgress = Math.min(1, Math.abs(dragX) / 140)
   const ghostScale = 0.94 + dragProgress * 0.06
-  const ghostLift = (1 - dragProgress) * 8
+  const ghostLift = (1 - dragProgress) * 4
 
   // Alternate soft Morandi card tints by module group for calm visual rhythm
   const isSageModule = Boolean(
@@ -658,11 +658,9 @@ export function FlashDrill({
                   aria-hidden="true"
                   style={{
                     transform: `translate3d(0, ${ghostLift}px, 0) scale(${ghostScale})`,
-                    opacity: 0.55 + dragProgress * 0.4,
+                    opacity: 0.45 + dragProgress * 0.4,
                   }}
-                >
-                  <span className="pop-ghost-label">{nextCard.title}</span>
-                </div>
+                />
               )}
 
               <article
