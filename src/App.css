@@ -785,7 +785,7 @@
   border-radius: 10px;
   background: #111827;
   color: #e5e7eb;
-  font-family: 'JetBrains Mono', 'Fira Code', Consolas, ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.83rem;
   line-height: 1.6;
   overflow-x: auto;
@@ -2452,7 +2452,7 @@
 }
 
 .viz-example {
-  font-family: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.76rem;
   color: var(--text-muted);
   word-break: break-word;
@@ -2635,7 +2635,7 @@
   background: #27303c;
   border: 1.5px solid #414d5e;
   color: #eef2f6;
-  font-family: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.84rem;
   font-weight: 700;
   display: inline-flex;
@@ -2788,7 +2788,7 @@
   fill: #f1f5f9;
   font-size: 11.5px;
   font-weight: 700;
-  font-family: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+  font-family: var(--font-mono);
 }
 
 .viz-svg-badge-text {
@@ -2851,7 +2851,7 @@
   background: #27303c;
   border: 1.5px solid #414d5e;
   color: #eef2f6;
-  font-family: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0 4px;
@@ -2940,7 +2940,7 @@
   background: #2d3644;
   border: 1px solid #49566a;
   color: #eef2f6;
-  font-family: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   font-weight: 700;
   transition: background-color 280ms ease, transform 280ms ease;
@@ -2960,7 +2960,7 @@
 
 .viz-aux-pill {
   font-size: 0.72rem;
-  font-family: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+  font-family: var(--font-mono);
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(134, 179, 199, 0.14);
@@ -3456,7 +3456,7 @@
 }
 
 .example-line code {
-  font-family: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   padding: 1px 6px;
   border-radius: 5px;
@@ -3605,7 +3605,7 @@
 }
 
 .cloze-counter {
-  font-family: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-weight: 700;
   color: var(--primary);
 }
