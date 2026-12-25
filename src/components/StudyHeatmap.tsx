@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { DailyLog, DailyLogDraft } from '../types/dailyLog'
 import { getLocalDateString } from '../types/dailyLog'
 
@@ -33,6 +33,12 @@ export function StudyHeatmap({
   weeks = 10,
   onSelectDate,
 }: StudyHeatmapProps) {
+  const [todayMs] = useState(() => {
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    return d.getTime()
+  })
+
   const columns = useMemo(() => {
     const map = new Map<string, { problems: number; topics: number; hasText: boolean }>()
     for (const log of logs) {
@@ -54,13 +60,12 @@ export function StudyHeatmap({
       map.set(todayDraft.log_date, { problems, topics, hasText })
     }
 
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
+    const today = new Date(todayMs)
     const todayStr = getLocalDateString(today)
 
     // Align grid end to Sunday of the current week (Mon=0 ... Sun=6)
     const dow = (today.getDay() + 6) % 7
-    const endDate = new Date(today)
+    const endDate = new Date(todayMs)
     endDate.setDate(today.getDate() + (6 - dow))
 
     const totalDays = weeks * 7
@@ -74,7 +79,7 @@ export function StudyHeatmap({
       const col: HeatCell[] = []
       for (let d = 0; d < 7; d += 1) {
         const dateStr = getLocalDateString(cursor)
-        const isFuture = cursor.getTime() > today.getTime()
+        const isFuture = cursor.getTime() > todayMs
         const entry = map.get(dateStr)
         const problems = entry?.problems ?? 0
         const topics = entry?.topics ?? 0
@@ -94,7 +99,7 @@ export function StudyHeatmap({
     }
 
     return cols
-  }, [logs, todayDraft, weeks])
+  }, [logs, todayDraft, todayMs, weeks])
 
   const activeDays = columns.reduce(
     (sum, col) => sum + col.filter((c) => !c.isFuture && c.level > 0).length,
