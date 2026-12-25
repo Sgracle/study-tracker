@@ -7,6 +7,7 @@ import { HistoryList } from './components/HistoryList'
 import { LogEditor } from './components/LogEditor'
 import { LoginForm } from './components/LoginForm'
 import { ProjectsPanel } from './components/ProjectsPanel'
+import { ReleaseNoticeModal } from './components/ReleaseNoticeModal'
 import { StatsBar } from './components/StatsBar'
 import type { AlgoProblem, BaguTopic } from './data/curriculum'
 import { supabase } from './lib/supabase'
@@ -792,6 +793,7 @@ function Dashboard({ session }: DashboardProps) {
           <span>项目</span>
         </button>
       </nav>
+      <ReleaseNoticeModal />
     </div>
   )
 }

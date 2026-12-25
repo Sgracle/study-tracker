@@ -4089,10 +4089,163 @@
    (Grounded in apple-design, mobile-native, and animate skills)
    ============================================================================ */
 
-.card {
-  border-radius: 18px;
+/* Unified Apple concentric border-radius scale across all tiers */
+.card,
+.pop-card,
+.release-modal-card {
+  border-radius: var(--radius-xl);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
+}
+
+.stats-toggle-bar,
+.problem-study-card,
+.bagu-card,
+.history-item,
+.big-counter-hero,
+.viz-shell,
+.viz-stage-card,
+.example-card,
+.heatmap-card,
+.milestone-box,
+.code-block,
+.today-flash-bar,
+.today-save-btn,
+.stats-util-bar,
+.pop-drawer,
+.pop-card-ghost,
+.pop-explain-panel,
+.pop-prompt-box {
+  border-radius: var(--radius-lg);
+}
+
+.btn,
+.segmented,
+.main-tabs,
+.search-input,
+.select-input,
+.field input,
+.field textarea,
+.item-note-input,
+.delta-btn,
+.alert,
+.unsaved-banner,
+.pop-dock-btn,
+.pop-hud-btn,
+.pop-cta-lime,
+.pop-cta-violet,
+.template-create-btn,
+.project-nav-item,
+.constraints-line {
+  border-radius: var(--radius-md);
+}
+
+.mini-btn,
+.seg-btn,
+.tab-btn,
+.btn-template,
+.item-note-save,
+.cloze-reset-btn,
+.viz-icon-btn,
+.rank-tag,
+.diff-tag,
+.freq-tag {
+  border-radius: var(--radius-sm);
+}
+
+.pill,
+.badge,
+.tag,
+.stage-badge,
+.stats-summary-chip,
+.problem-status-dot,
+.search-icon-btn,
+.pop-chip {
+  border-radius: var(--radius-pill);
+}
+
+.auth-header {
+  gap: 12px;
+}
+
+.auth-mode-switch {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* One-time Apple frosted update modal */
+.release-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: scrimFade 180ms var(--ease-out) both;
+}
+
+@keyframes scrimFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.release-modal-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  animation: modalPop 240ms var(--ease-drawer) both;
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.release-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.release-modal-head h2 {
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.release-modal-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.release-modal-btn {
+  width: 100%;
+  padding: 11px 16px;
 }
 
 .rank-tag,
@@ -4358,18 +4511,16 @@
 /* iPhone / Mobile Apple Liquid Glass floating tab bar & edge-to-edge card polish */
 @media (max-width: 640px) {
   .app-shell {
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px
-      calc(82px + env(safe-area-inset-bottom, 0px));
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 84px;
     gap: 10px;
   }
 
   .app-shell-flash {
-    padding: calc(14px + env(safe-area-inset-top, 0px)) 12px
-      calc(88px + env(safe-area-inset-bottom, 0px));
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 12px 86px;
   }
 
   .card {
-    border-radius: 18px;
+    border-radius: var(--radius-xl);
     padding: 12px;
   }
 
@@ -4388,15 +4539,15 @@
   }
 
   .problem-study-card {
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .mobile-bottom-nav {
-    left: 14px;
-    right: 14px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    border-radius: 28px;
-    padding: 6px 8px;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    border-radius: var(--radius-xl);
+    padding: 6px;
     background: var(--surface-glass);
     backdrop-filter: blur(26px) saturate(190%);
     -webkit-backdrop-filter: blur(26px) saturate(190%);
@@ -4412,7 +4563,7 @@
   }
 
   .mobile-nav-btn {
-    border-radius: 20px;
+    border-radius: calc(var(--radius-xl) - 6px);
     padding: 6px 2px;
     gap: 2px;
     font-size: 0.68rem;
@@ -4428,7 +4579,7 @@
     width: 42px;
     height: 42px;
     margin-top: -16px;
-    border-radius: 15px;
+    border-radius: var(--radius-lg);
     border: 2px solid var(--surface);
     transition:
       transform 180ms var(--ease-out),
@@ -4468,7 +4619,9 @@
   .guide-sections,
   .cloze-wrap,
   .viz-shell,
-  .roadmap-search-input {
+  .roadmap-search-input,
+  .release-scrim,
+  .release-modal-card {
     animation: reduceFade 140ms ease both;
   }
 
@@ -4494,9 +4647,15 @@
 @media (prefers-reduced-transparency: reduce) {
   .stats-toggle-bar,
   .mobile-bottom-nav,
-  .mobile-bottom-nav-dark {
+  .mobile-bottom-nav-dark,
+  .release-scrim {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+  }
+
+  .stats-toggle-bar,
+  .mobile-bottom-nav,
+  .mobile-bottom-nav-dark {
     background: var(--surface) !important;
   }
 }
