@@ -10,6 +10,10 @@ import type { ProblemStatement } from '../data/statements'
 import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
 import { playTickFeedback } from '../utils/feedback'
 import {
+  getCachedProblemBundle,
+  saveCachedProblemBundle,
+} from '../utils/offlineCache'
+import {
   formatRelativeAge,
   getUpdatedTimestamp,
   isExpiredDone,
@@ -25,6 +29,9 @@ interface CarlRoadmapProps {
   todaySolvedIds: string[]
   isDirty: boolean
   savingDaily: boolean
+  isOffline: boolean
+  cachedProblemIds: string[]
+  onProblemCached: () => void
   onUpdateProblemStatus: (
     problem: AlgoProblem,
     nextStatus: ProgressStatus | null,
@@ -44,6 +51,9 @@ export function CarlRoadmap({
   todaySolvedIds,
   isDirty,
   savingDaily,
+  isOffline,
+  cachedProblemIds,
+  onProblemCached,
   onUpdateProblemStatus,
   onSaveNote,
   onSaveDaily,
@@ -61,6 +71,7 @@ export function CarlRoadmap({
   const [solutions, setSolutions] = useState<Record<string, SolutionDetail>>({})
   const [animations, setAnimations] = useState<Record<string, ProblemAnimation>>({})
   const [loadingKeys, setLoadingKeys] = useState<Record<string, boolean>>({})
+  const [offlineMissKeys, setOfflineMissKeys] = useState<Record<string, boolean>>({})
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   const groups = CODETOP_GROUPS
@@ -111,18 +122,30 @@ export function CarlRoadmap({
     isProgressDue(progressMap[t.key], 'bagu', nowMs),
   ).length
 
+  const cachedSet = new Set(cachedProblemIds)
+  const cachedProblems = allTrackProblems.filter((p) =>
+    cachedSet.has(p.lcNumber),
+  )
+
   const normalizedKeyword = keyword.trim().toLowerCase()
   const activeGroupKey =
-    selectedGroup === 'due' && dueProblems.length === 0 ? 'all' : selectedGroup
+    selectedGroup === 'due' && dueProblems.length === 0
+      ? 'all'
+      : selectedGroup === 'cached' && cachedProblems.length === 0
+        ? 'all'
+        : selectedGroup
 
   const visibleGroups =
     activeGroupKey === 'today'
       ? [{ id: 'today', title: '今日聚焦', problems: todayQueue }]
       : activeGroupKey === 'due'
         ? [{ id: 'due', title: '待复习', problems: dueProblems }]
-        : groups.filter(
-            (group) => activeGroupKey === 'all' || group.id === activeGroupKey,
-          )
+        : activeGroupKey === 'cached'
+          ? [{ id: 'cached', title: '离线缓存', problems: cachedProblems }]
+          : groups.filter(
+              (group) =>
+                activeGroupKey === 'all' || group.id === activeGroupKey,
+            )
 
   function cycleProblemStatus(problem: AlgoProblem) {
     const entry = progressMap[problem.key]
@@ -138,17 +161,41 @@ export function CarlRoadmap({
   }
 
   async function ensureAssetsLoaded(lcNumber: string) {
-    const needStmt = !statements[lcNumber]
-    const needSol = !solutions[lcNumber]
-    const needAnim = !animations[lcNumber]
+    let curStmt = statements[lcNumber] ?? null
+    let curSol = solutions[lcNumber] ?? null
+    let curAnim = animations[lcNumber] ?? null
+
+    // Hydrate immediately from local offline cache (0ms weak-network resilience)
+    if (!curStmt || !curSol || !curAnim) {
+      const cached = getCachedProblemBundle(lcNumber)
+      if (cached) {
+        if (!curStmt && cached.statement) {
+          curStmt = cached.statement
+          setStatements((prev) => ({ ...prev, [lcNumber]: cached.statement! }))
+        }
+        if (!curSol && cached.solution) {
+          curSol = cached.solution
+          setSolutions((prev) => ({ ...prev, [lcNumber]: cached.solution! }))
+        }
+        if (!curAnim && cached.animation) {
+          curAnim = cached.animation
+          setAnimations((prev) => ({ ...prev, [lcNumber]: cached.animation! }))
+        }
+      }
+    }
+
+    const needStmt = !curStmt
+    const needSol = !curSol
+    const needAnim = !curAnim
     if ((!needStmt && !needSol && !needAnim) || loadingKeys[lcNumber]) return
 
+    setOfflineMissKeys((prev) => ({ ...prev, [lcNumber]: false }))
     setLoadingKeys((prev) => ({ ...prev, [lcNumber]: true }))
     try {
       const [stmt, detail, anim] = await Promise.all([
-        needStmt ? loadProblemStatement(lcNumber) : Promise.resolve(null),
-        needSol ? loadSolutionDetail(lcNumber) : Promise.resolve(null),
-        needAnim ? loadProblemAnimation(lcNumber) : Promise.resolve(null),
+        needStmt ? loadProblemStatement(lcNumber) : Promise.resolve(curStmt),
+        needSol ? loadSolutionDetail(lcNumber) : Promise.resolve(curSol),
+        needAnim ? loadProblemAnimation(lcNumber) : Promise.resolve(curAnim),
       ])
       if (stmt) {
         setStatements((prev) => ({ ...prev, [lcNumber]: stmt }))
@@ -159,6 +206,10 @@ export function CarlRoadmap({
       if (anim) {
         setAnimations((prev) => ({ ...prev, [lcNumber]: anim }))
       }
+      saveCachedProblemBundle(lcNumber, stmt, detail, anim)
+      onProblemCached()
+    } catch {
+      setOfflineMissKeys((prev) => ({ ...prev, [lcNumber]: true }))
     } finally {
       setLoadingKeys((prev) => ({ ...prev, [lcNumber]: false }))
     }
@@ -188,6 +239,15 @@ export function CarlRoadmap({
     <section className="card curriculum-card roadmap-clean-card">
       <div className="roadmap-pill-header">
         <div className="chapter-pills roadmap-pills" role="tablist" aria-label="范围筛选">
+          {isOffline && cachedProblems.length > 0 && (
+            <button
+              type="button"
+              className={`pill pill-due ${activeGroupKey === 'cached' ? 'pill-due-active' : ''}`}
+              onClick={() => setSelectedGroup('cached')}
+            >
+              离线可读 {cachedProblems.length}
+            </button>
+          )}
           <button
             type="button"
             className={`pill pill-today ${activeGroupKey === 'today' ? 'pill-today-active' : ''}`}
@@ -569,7 +629,9 @@ export function CarlRoadmap({
                           </div>
 
                           {activeDetailTab === 'statement' ? (
-                            isLoading || !stmt ? (
+                            offlineMissKeys[problem.lcNumber] && !stmt ? (
+                              <p className="muted">当前弱网/离线，该题尚未缓存到本地。</p>
+                            ) : isLoading || !stmt ? (
                               <p className="muted">加载中...</p>
                             ) : (
                               <div className="statement-box">
@@ -602,9 +664,13 @@ export function CarlRoadmap({
                                 key={problem.key}
                                 animation={anim}
                               />
+                            ) : offlineMissKeys[problem.lcNumber] ? (
+                              <p className="muted">当前弱网/离线，该题动图尚未缓存。</p>
                             ) : (
                               <p className="muted">加载中...</p>
                             )
+                          ) : offlineMissKeys[problem.lcNumber] && !detail ? (
+                            <p className="muted">当前弱网/离线，该题精讲尚未缓存。</p>
                           ) : isLoading || !detail ? (
                             <p className="muted">加载中...</p>
                           ) : activeDetailTab === 'guide' ? (

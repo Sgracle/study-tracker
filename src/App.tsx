@@ -21,6 +21,12 @@ import type {
 } from './types/dailyLog'
 import { formatSupabaseError, getLocalDateString } from './types/dailyLog'
 import { playCompleteFeedback } from './utils/feedback'
+import {
+  getCachedProblemIds,
+  loadCloudSnapshot,
+  prefetchOfflineProblems,
+  saveCloudSnapshot,
+} from './utils/offlineCache'
 import './App.css'
 
 type ActiveTab = 'daily' | 'flash' | 'carl' | 'bagu' | 'projects'
@@ -95,9 +101,19 @@ interface DashboardProps {
 
 function Dashboard({ session }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>('carl')
-  const [logs, setLogs] = useState<DailyLog[]>([])
-  const [progressMap, setProgressMap] = useState<ProgressMap>({})
-  const [loadingLogs, setLoadingLogs] = useState(true)
+  const [initialSnapshot] = useState(() => loadCloudSnapshot(session.user.id))
+  const [logs, setLogs] = useState<DailyLog[]>(() => initialSnapshot?.logs ?? [])
+  const [progressMap, setProgressMap] = useState<ProgressMap>(
+    () => initialSnapshot?.progressMap ?? {},
+  )
+  const [loadingLogs, setLoadingLogs] = useState(!initialSnapshot)
+  const [isOffline, setIsOffline] = useState(
+    () => typeof navigator !== 'undefined' && !navigator.onLine,
+  )
+  const [cachedProblemIds, setCachedProblemIds] = useState<string[]>(() =>
+    getCachedProblemIds(),
+  )
+  const [refreshingCache, setRefreshingCache] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [updatingProgressKey, setUpdatingProgressKey] = useState<string | null>(null)
@@ -107,9 +123,26 @@ function Dashboard({ session }: DashboardProps) {
     text: string
   } | null>(null)
 
-  const [draft, setDraft] = useState<DailyLogDraft>(() =>
-    createEmptyDraft(getLocalDateString()),
-  )
+  const [draft, setDraft] = useState<DailyLogDraft>(() => {
+    const today = getLocalDateString()
+    const cachedToday = initialSnapshot?.logs.find((item) => item.log_date === today)
+    return cachedToday ? logToDraft(cachedToday) : createEmptyDraft(today)
+  })
+
+  useEffect(() => {
+    function onOnline() {
+      setIsOffline(false)
+    }
+    function onOffline() {
+      setIsOffline(true)
+    }
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -126,10 +159,12 @@ function Dashboard({ session }: DashboardProps) {
       if (!active) return
 
       if (logsRes.error) {
-        setStatusMessage({
-          type: 'error',
-          text: `读取记录失败：${formatSupabaseError(logsRes.error.message)}`,
-        })
+        if (!initialSnapshot) {
+          setStatusMessage({
+            type: 'error',
+            text: `读取记录失败：${formatSupabaseError(logsRes.error.message)}`,
+          })
+        }
         setLoadingLogs(false)
         return
       }
@@ -145,6 +180,7 @@ function Dashboard({ session }: DashboardProps) {
       const todayLog = rows.find((item) => item.log_date === today)
       setDraft(todayLog ? logToDraft(todayLog) : createEmptyDraft(today))
 
+      let resolvedProgress = initialSnapshot?.progressMap ?? {}
       if (progressRes.error) {
         setStatusMessage({
           type: 'error',
@@ -162,10 +198,20 @@ function Dashboard({ session }: DashboardProps) {
             note: mergedNote,
           }
         }
+        resolvedProgress = nextMap
         setProgressMap(nextMap)
       }
 
+      saveCloudSnapshot(session.user.id, rows, resolvedProgress)
       setLoadingLogs(false)
+
+      // Quietly pre-cache 10 priority problems for weak-network / offline study
+      window.setTimeout(() => {
+        if (!active || !navigator.onLine) return
+        void prefetchOfflineProblems(resolvedProgress).then((ids) => {
+          if (active) setCachedProblemIds(ids)
+        })
+      }, 1200)
     }
 
     void loadInitialData()
@@ -173,7 +219,24 @@ function Dashboard({ session }: DashboardProps) {
     return () => {
       active = false
     }
-  }, [session.user.id])
+  }, [initialSnapshot, session.user.id])
+
+  useEffect(() => {
+    if (!loadingLogs) {
+      saveCloudSnapshot(session.user.id, logs, progressMap)
+    }
+  }, [loadingLogs, logs, progressMap, session.user.id])
+
+  async function handleRefreshOfflineCache() {
+    if (refreshingCache) return
+    setRefreshingCache(true)
+    try {
+      const ids = await prefetchOfflineProblems(progressMap, true)
+      setCachedProblemIds(ids)
+    } finally {
+      setRefreshingCache(false)
+    }
+  }
 
   const existingLogForDraft = logs.find((item) => item.log_date === draft.log_date)
   const baselineDraft = existingLogForDraft
@@ -560,7 +623,11 @@ function Dashboard({ session }: DashboardProps) {
             progressMap={progressMap}
             todayAlgoCount={todayAlgoCount}
             todayBaguCount={todayBaguCount}
+            isOffline={isOffline}
+            cachedProblemCount={cachedProblemIds.length}
+            refreshingCache={refreshingCache}
             userEmail={session.user.email ?? ''}
+            onRefreshOfflineCache={handleRefreshOfflineCache}
             onSaveDaily={handleSave}
             onSignOut={handleSignOut}
           />
@@ -692,6 +759,9 @@ function Dashboard({ session }: DashboardProps) {
             todaySolvedIds={draft.solved_problem_ids}
             isDirty={isDirty}
             savingDaily={saving}
+            isOffline={isOffline}
+            cachedProblemIds={cachedProblemIds}
+            onProblemCached={() => setCachedProblemIds(getCachedProblemIds())}
             onUpdateProblemStatus={handleProblemStatusChange}
             onSaveNote={(key, note) => handleSaveItemNote(key, 'carl', note)}
             onSaveDaily={handleSave}

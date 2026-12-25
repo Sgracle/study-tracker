@@ -3548,6 +3548,11 @@
   color: #92400e;
 }
 
+.stats-summary-offline {
+  background: rgba(110, 110, 115, 0.16);
+  color: var(--text);
+}
+
 .stats-expanded-wrap {
   display: flex;
   flex-direction: column;

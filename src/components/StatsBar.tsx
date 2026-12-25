@@ -21,7 +21,11 @@ interface StatsBarProps {
   progressMap: ProgressMap
   todayAlgoCount: number
   todayBaguCount: number
+  isOffline: boolean
+  cachedProblemCount: number
+  refreshingCache: boolean
   userEmail: string
+  onRefreshOfflineCache: () => Promise<void>
   onSaveDaily: () => Promise<void>
   onSignOut: () => Promise<void>
 }
@@ -105,7 +109,11 @@ export function StatsBar({
   progressMap,
   todayAlgoCount,
   todayBaguCount,
+  isOffline,
+  cachedProblemCount,
+  refreshingCache,
   userEmail,
+  onRefreshOfflineCache,
   onSaveDaily,
   onSignOut,
 }: StatsBarProps) {
@@ -164,6 +172,11 @@ export function StatsBar({
             八股 {baguMasteredCount}/{ALL_BAGU_TOPICS.length}
           </span>
           <span className="stats-summary-chip">连卡 {currentStreak}天</span>
+          {isOffline && (
+            <span className="stats-summary-chip stats-summary-offline">
+              离线
+            </span>
+          )}
           {dueCount > 0 && (
             <span className="stats-summary-chip stats-summary-due">
               待复 {dueCount}
@@ -240,6 +253,16 @@ export function StatsBar({
           <div className="stats-util-bar">
             <span className="user-email mobile-only-email">{userEmail}</span>
             <div className="stats-util-actions">
+              <button
+                type="button"
+                className="mini-btn"
+                disabled={refreshingCache || isOffline}
+                onClick={() => void onRefreshOfflineCache()}
+              >
+                {refreshingCache
+                  ? '缓存中...'
+                  : `离线 ${cachedProblemCount} 题`}
+              </button>
               <button
                 type="button"
                 className="mini-btn"
