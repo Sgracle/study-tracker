@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { JAVA_BAGU_MODULES } from '../data/curriculum'
 import type { BaguTopic } from '../data/curriculum'
 import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
+import { playTickFeedback } from '../utils/feedback'
 import { ItemNoteInput } from './ItemNoteInput'
 
 interface BaguChecklistProps {
@@ -76,14 +77,27 @@ export function BaguChecklist({
             const mastered = mod.topics.filter(
               (t) => progressMap[t.key]?.status === 'done',
             ).length
+            const pct =
+              mod.topics.length > 0
+                ? Math.round((mastered / mod.topics.length) * 100)
+                : 0
             return (
               <button
                 key={mod.id}
                 type="button"
-                className={`pill ${selectedModule === mod.id ? 'pill-active' : ''}`}
+                className={`pill pill-meter ${selectedModule === mod.id ? 'pill-active' : ''} ${pct === 100 ? 'pill-meter-full' : ''}`}
                 onClick={() => setSelectedModule(mod.id)}
               >
-                {mod.title} ({mastered}/{mod.topics.length})
+                <span>
+                  {mod.title} ({mastered}/{mod.topics.length})
+                </span>
+                {pct > 0 && (
+                  <span
+                    className="pill-meter-bar"
+                    style={{ width: `${pct}%` }}
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             )
           })}
@@ -184,12 +198,11 @@ export function BaguChecklist({
                               className={`mini-btn ${
                                 status === 'done' ? 'mini-btn-done' : ''
                               }`}
-                              onClick={() =>
-                                void onUpdateStatus(
-                                  topic.key,
-                                  status === 'done' ? null : 'done',
-                                )
-                              }
+                              onClick={() => {
+                                const next = status === 'done' ? null : 'done'
+                                if (next === 'done') playTickFeedback()
+                                void onUpdateStatus(topic.key, next)
+                              }}
                             >
                               {status === 'done' ? '✓ 已掌握' : '已掌握'}
                             </button>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { BaguChecklist } from './components/BaguChecklist'
 import { CarlRoadmap } from './components/CarlRoadmap'
@@ -19,6 +19,7 @@ import type {
   ProgressStatus,
 } from './types/dailyLog'
 import { formatSupabaseError, getLocalDateString } from './types/dailyLog'
+import { playCompleteFeedback } from './utils/feedback'
 import './App.css'
 
 type ActiveTab = 'daily' | 'flash' | 'carl' | 'bagu' | 'projects'
@@ -178,6 +179,38 @@ function Dashboard({ session }: DashboardProps) {
     ? logToDraft(existingLogForDraft)
     : createEmptyDraft(draft.log_date)
   const isDirty = !draftsEqual(draft, baselineDraft)
+
+  const todayStr = getLocalDateString()
+  const todaySavedLog = logs.find((item) => item.log_date === todayStr)
+  let todayAlgoFromProgress = 0
+  let todayBaguFromProgress = 0
+  for (const [key, entry] of Object.entries(progressMap)) {
+    if (entry.status !== 'done') continue
+    const d = new Date(entry.updatedAt)
+    if (!Number.isNaN(d.getTime()) && getLocalDateString(d) === todayStr) {
+      if (key.startsWith('carl:')) todayAlgoFromProgress += 1
+      else if (key.startsWith('bagu:')) todayBaguFromProgress += 1
+    }
+  }
+  const todayAlgoCount = Math.max(
+    draft.log_date === todayStr ? draft.problems_solved : 0,
+    todaySavedLog?.problems_solved ?? 0,
+    todayAlgoFromProgress,
+  )
+  const todayBaguCount = Math.max(
+    draft.log_date === todayStr ? draft.studied_topic_ids.length : 0,
+    todaySavedLog?.studied_topic_ids.length ?? 0,
+    todayBaguFromProgress,
+  )
+
+  const dailyCompleteRef = useRef(false)
+  const dailyCompleteNow = todayAlgoCount >= 3 && todayBaguCount >= 5
+  useEffect(() => {
+    if (dailyCompleteNow && !dailyCompleteRef.current && !loadingLogs) {
+      playCompleteFeedback()
+    }
+    dailyCompleteRef.current = dailyCompleteNow
+  }, [dailyCompleteNow, loadingLogs])
 
   function handleDateChange(nextDate: string) {
     setStatusMessage(null)
@@ -520,8 +553,14 @@ function Dashboard({ session }: DashboardProps) {
 
           <StatsBar
             logs={logs}
+            todayDraft={draft}
+            isDirty={isDirty}
+            saving={saving}
             progressMap={progressMap}
+            todayAlgoCount={todayAlgoCount}
+            todayBaguCount={todayBaguCount}
             userEmail={session.user.email ?? ''}
+            onSaveDaily={handleSave}
             onSignOut={handleSignOut}
           />
         </>
@@ -621,10 +660,12 @@ function Dashboard({ session }: DashboardProps) {
           />
           <HistoryList
             logs={logs}
+            todayDraft={draft}
             activeDate={draft.log_date}
             loading={loadingLogs}
             deletingId={deletingId}
             onSelect={handleSelectHistory}
+            onSelectDate={handleDateChange}
             onDelete={handleDelete}
           />
         </main>
@@ -648,8 +689,11 @@ function Dashboard({ session }: DashboardProps) {
             progressMap={progressMap}
             updatingKey={updatingProgressKey}
             todaySolvedIds={draft.solved_problem_ids}
+            isDirty={isDirty}
+            savingDaily={saving}
             onUpdateProblemStatus={handleProblemStatusChange}
             onSaveNote={(key, note) => handleSaveItemNote(key, 'carl', note)}
+            onSaveDaily={handleSave}
             onJumpFlash={() => handleTabChange('flash')}
           />
         </main>

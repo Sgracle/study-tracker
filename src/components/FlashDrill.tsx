@@ -8,6 +8,12 @@ import type {
   ProgressStatus,
 } from '../types/dailyLog'
 import {
+  getSoundEnabled,
+  playCompleteFeedback,
+  playSlashFeedback,
+  setSoundEnabled,
+} from '../utils/feedback'
+import {
   getUpdatedTimestamp,
   isExpiredDone,
   isProgressDue,
@@ -175,6 +181,7 @@ export function FlashDrill({
   const [roundSize, setRoundSize] = useState<number>(15)
   const [unmasteredFirst, setUnmasteredFirst] = useState<boolean>(true)
   const [showSettings, setShowSettings] = useState<boolean>(false)
+  const [soundOn, setSoundOn] = useState<boolean>(() => getSoundEnabled())
 
   const [deck, setDeck] = useState<BaguDrillCard[]>(() =>
     buildBaguDeck('all', 15, true, progressMap),
@@ -242,7 +249,13 @@ export function FlashDrill({
         setSlashedKeys((prev) =>
           prev.includes(currentCard.key) ? prev : [...prev, currentCard.key],
         )
-        setStreak((prev) => prev + 1)
+        const nextStreak = streak + 1
+        setStreak(nextStreak)
+        if (cursor + 1 >= deck.length) {
+          playCompleteFeedback()
+        } else {
+          playSlashFeedback(nextStreak)
+        }
       } else {
         void onUpdateStatus(currentCard.key, 'bagu', 'review')
         setReviewKeys((prev) =>
@@ -269,7 +282,7 @@ export function FlashDrill({
       setExitDir(null)
       setCursor((prev) => prev + 1)
     },
-    [currentCard, cursor, onUpdateStatus],
+    [currentCard, cursor, deck.length, onUpdateStatus, streak],
   )
 
   const triggerSwipeExit = useCallback(
@@ -439,6 +452,18 @@ export function FlashDrill({
         <div className="pop-hud-right">
           <button
             type="button"
+            className="pop-hud-btn"
+            aria-label={soundOn ? '关闭音效' : '开启音效'}
+            onClick={() => {
+              const next = !soundOn
+              setSoundOn(next)
+              setSoundEnabled(next)
+            }}
+          >
+            {soundOn ? '🔊' : '🔇'}
+          </button>
+          <button
+            type="button"
             className={`pop-hud-btn ${showSettings ? 'pop-hud-btn-active' : ''}`}
             onClick={() => setShowSettings((prev) => !prev)}
           >
@@ -525,7 +550,13 @@ export function FlashDrill({
           </div>
           <div className="pop-progress-bar">
             <div
-              className="pop-progress-fill"
+              className={`pop-progress-fill ${
+                streak >= 6
+                  ? 'pop-progress-hot'
+                  : streak >= 3
+                    ? 'pop-progress-warm'
+                    : ''
+              }`}
               style={{ width: `${progressPct}%` }}
             />
           </div>

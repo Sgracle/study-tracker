@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { parseCodeForCloze } from '../utils/codeCloze'
+import { playTickFeedback } from '../utils/feedback'
 
 interface CodeViewerProps {
   code: string
@@ -24,7 +25,14 @@ export function CodeViewer({ code, clozeMode }: CodeViewerProps) {
     clozeIndices.length > 0 && revealedCount === clozeIndices.length
 
   function toggleLine(idx: number) {
-    setRevealedLines((prev) => ({ ...prev, [idx]: !prev[idx] }))
+    setRevealedLines((prev) => {
+      const next = { ...prev, [idx]: !prev[idx] }
+      const nextCount = clozeIndices.filter((i) => next[i]).length
+      if (!prev[idx] && nextCount === clozeIndices.length) {
+        playTickFeedback()
+      }
+      return next
+    })
   }
 
   function handleToggleAll() {

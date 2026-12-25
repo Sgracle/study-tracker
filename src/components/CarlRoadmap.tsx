@@ -12,6 +12,7 @@ import type { SolutionDetail } from '../data/solutions'
 import { loadProblemStatement } from '../data/statements'
 import type { ProblemStatement } from '../data/statements'
 import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
+import { playTickFeedback } from '../utils/feedback'
 import {
   formatRelativeAge,
   getUpdatedTimestamp,
@@ -26,11 +27,14 @@ interface CarlRoadmapProps {
   progressMap: ProgressMap
   updatingKey: string | null
   todaySolvedIds: string[]
+  isDirty: boolean
+  savingDaily: boolean
   onUpdateProblemStatus: (
     problem: AlgoProblem,
     nextStatus: ProgressStatus | null,
   ) => Promise<void>
   onSaveNote: (itemKey: string, note: string) => Promise<void>
+  onSaveDaily: () => Promise<void>
   onJumpFlash: () => void
 }
 
@@ -43,8 +47,11 @@ export function CarlRoadmap({
   progressMap,
   updatingKey,
   todaySolvedIds,
+  isDirty,
+  savingDaily,
   onUpdateProblemStatus,
   onSaveNote,
+  onSaveDaily,
   onJumpFlash,
 }: CarlRoadmapProps) {
   const [trackMode, setTrackMode] = useState<TrackMode>('codetop')
@@ -127,6 +134,7 @@ export function CarlRoadmap({
     const entry = progressMap[problem.key]
     const expired = isExpiredDone(entry, 'carl', nowMs)
     if (!entry || expired) {
+      playTickFeedback()
       void onUpdateProblemStatus(problem, 'done')
     } else if (entry.status === 'done') {
       void onUpdateProblemStatus(problem, 'review')
@@ -274,16 +282,32 @@ export function CarlRoadmap({
         >
           全部
         </button>
-        {groups.map((group) => (
-          <button
-            key={group.id}
-            type="button"
-            className={`pill ${activeGroupKey === group.id ? 'pill-active' : ''}`}
-            onClick={() => setSelectedGroup(group.id)}
-          >
-            {group.title}
-          </button>
-        ))}
+        {groups.map((group) => {
+          const doneInGroup = group.problems.filter(
+            (p) => progressMap[p.key]?.status === 'done',
+          ).length
+          const pct =
+            group.problems.length > 0
+              ? Math.round((doneInGroup / group.problems.length) * 100)
+              : 0
+          return (
+            <button
+              key={group.id}
+              type="button"
+              className={`pill pill-meter ${activeGroupKey === group.id ? 'pill-active' : ''} ${pct === 100 ? 'pill-meter-full' : ''}`}
+              onClick={() => setSelectedGroup(group.id)}
+            >
+              <span>{group.title}</span>
+              {pct > 0 && (
+                <span
+                  className="pill-meter-bar"
+                  style={{ width: `${pct}%` }}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          )
+        })}
       </div>
 
       <div className="chapter-groups roadmap-list-wrap">
@@ -507,12 +531,12 @@ export function CarlRoadmap({
                                     ? 'mini-btn-done'
                                     : ''
                                 }`}
-                                onClick={() =>
-                                  void onUpdateProblemStatus(
-                                    problem,
-                                    status === 'done' && !expired ? null : 'done',
-                                  )
-                                }
+                                onClick={() => {
+                                  const next =
+                                    status === 'done' && !expired ? null : 'done'
+                                  if (next === 'done') playTickFeedback()
+                                  void onUpdateProblemStatus(problem, next)
+                                }}
                               >
                                 {expired
                                   ? '✓ 复测已会'
@@ -670,16 +694,28 @@ export function CarlRoadmap({
         })}
 
         {activeGroupKey === 'today' && (
-          <button
-            type="button"
-            className="today-flash-bar"
-            onClick={onJumpFlash}
-          >
-            <span>
-              ⚡ 八股速刷{dueBaguCount > 0 ? ` · 待复 ${dueBaguCount}` : ' · 10 张'}
-            </span>
-            <span aria-hidden="true">→</span>
-          </button>
+          <div className="today-actions-row">
+            <button
+              type="button"
+              className="today-flash-bar"
+              onClick={onJumpFlash}
+            >
+              <span>
+                ⚡ 八股速刷{dueBaguCount > 0 ? ` · 待复 ${dueBaguCount}` : ' · 10 张'}
+              </span>
+              <span aria-hidden="true">→</span>
+            </button>
+            {isDirty && (
+              <button
+                type="button"
+                className="btn btn-primary today-save-btn"
+                disabled={savingDaily}
+                onClick={() => void onSaveDaily()}
+              >
+                {savingDaily ? '保存中...' : '一键打卡'}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </section>

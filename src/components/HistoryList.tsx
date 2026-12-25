@@ -1,21 +1,26 @@
 import { BAGU_TOPIC_BY_KEY, CARL_PROBLEM_BY_KEY } from '../data/curriculum'
-import type { DailyLog } from '../types/dailyLog'
+import type { DailyLog, DailyLogDraft } from '../types/dailyLog'
+import { StudyHeatmap } from './StudyHeatmap'
 
 interface HistoryListProps {
   logs: DailyLog[]
+  todayDraft: DailyLogDraft
   activeDate: string
   loading: boolean
   deletingId: string | null
   onSelect: (log: DailyLog) => void
+  onSelectDate: (date: string) => void
   onDelete: (log: DailyLog) => Promise<void>
 }
 
 export function HistoryList({
   logs,
+  todayDraft,
   activeDate,
   loading,
   deletingId,
   onSelect,
+  onSelectDate,
   onDelete,
 }: HistoryListProps) {
   return (
@@ -24,6 +29,13 @@ export function HistoryList({
         <h2>历史记录</h2>
         <span className="muted count-text">{logs.length}</span>
       </div>
+
+      <StudyHeatmap
+        logs={logs}
+        todayDraft={todayDraft}
+        weeks={10}
+        onSelectDate={onSelectDate}
+      />
 
       {loading ? (
         <p className="empty-state">加载中...</p>
