@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import type {
   AnimFrame,
   ArrayAnimFrame,
@@ -14,12 +14,6 @@ interface AlgoVisualizerProps {
   animation: ProblemAnimation
   variant?: 'default' | 'pop'
 }
-
-const SPEEDS = [
-  { label: '0.7x', ms: 2200 },
-  { label: '1x', ms: 1450 },
-  { label: '1.6x', ms: 880 },
-] as const
 
 function renderAuxPills(aux?: string[]) {
   if (!aux || aux.length === 0) return null
@@ -605,23 +599,25 @@ export function AlgoVisualizer({
 }: AlgoVisualizerProps) {
   const markerPrefix = useId().replace(/:/g, '')
   const [frameIndex, setFrameIndex] = useState(0)
-  const [playing, setPlaying] = useState(true)
-  const [speedIdx, setSpeedIdx] = useState(1)
 
   const totalFrames = animation.frames.length
   const safeIndex = totalFrames > 0 ? frameIndex % totalFrames : 0
   const currentFrame = animation.frames[safeIndex]
-  const durationMs = SPEEDS[speedIdx].ms
-
-  useEffect(() => {
-    if (!playing || totalFrames <= 1) return
-    const timer = window.setInterval(() => {
-      setFrameIndex((prev) => (prev + 1) % totalFrames)
-    }, durationMs)
-    return () => window.clearInterval(timer)
-  }, [durationMs, playing, totalFrames])
 
   if (!currentFrame) return null
+
+  const progressPct =
+    totalFrames > 0 ? Math.round(((safeIndex + 1) / totalFrames) * 100) : 100
+
+  function handleNextFrame() {
+    if (totalFrames <= 1) return
+    setFrameIndex((prev) => (prev + 1) % totalFrames)
+  }
+
+  function handlePrevFrame() {
+    if (totalFrames <= 1) return
+    setFrameIndex((prev) => (prev - 1 + totalFrames) % totalFrames)
+  }
 
   return (
     <div className={`viz-shell ${variant === 'pop' ? 'viz-shell-pop' : ''}`}>
@@ -631,20 +627,23 @@ export function AlgoVisualizer({
         </div>
       )}
 
-      <div className="viz-stage-card">
+      <button
+        type="button"
+        className="viz-stage-card viz-stage-tappable"
+        aria-label={`点击切换下一阶段（当前 ${safeIndex + 1}/${totalFrames}）`}
+        onClick={handleNextFrame}
+      >
         <div className="viz-stage">
           <FrameCanvas frame={currentFrame} markerPrefix={markerPrefix} />
         </div>
 
-        {/* Continuous smooth progress ribbon synced to each frame's dwell duration */}
         <div className="viz-timer-track" aria-hidden="true">
           <div
-            key={`${safeIndex}-${speedIdx}-${playing}`}
-            className={`viz-timer-fill ${playing ? 'viz-timer-running' : ''}`}
-            style={{ animationDuration: `${durationMs}ms` }}
+            className="viz-step-progress-fill"
+            style={{ width: `${progressPct}%` }}
           />
         </div>
-      </div>
+      </button>
 
       <p key={safeIndex} className="viz-caption viz-caption-fade">
         <span className="viz-step-pill">
@@ -653,40 +652,15 @@ export function AlgoVisualizer({
         {currentFrame.caption}
       </p>
 
-      {/* Ultra-clean single-row minimalist control strip */}
       <div className="viz-bar">
-        <div className="viz-bar-group">
-          <button
-            type="button"
-            className="viz-icon-btn"
-            aria-label="上一步"
-            onClick={() => {
-              setPlaying(false)
-              setFrameIndex((prev) => (prev - 1 + totalFrames) % totalFrames)
-            }}
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            className="viz-icon-btn viz-icon-play"
-            aria-label={playing ? '暂停' : '播放'}
-            onClick={() => setPlaying((prev) => !prev)}
-          >
-            {playing ? '❚❚' : '▶'}
-          </button>
-          <button
-            type="button"
-            className="viz-icon-btn"
-            aria-label="下一步"
-            onClick={() => {
-              setPlaying(false)
-              setFrameIndex((prev) => (prev + 1) % totalFrames)
-            }}
-          >
-            ›
-          </button>
-        </div>
+        <button
+          type="button"
+          className="viz-icon-btn"
+          aria-label="上一步"
+          onClick={handlePrevFrame}
+        >
+          ‹
+        </button>
 
         <div className="viz-dots" role="tablist" aria-label="动画帧跳转">
           {animation.frames.map((_, idx) => (
@@ -695,20 +669,18 @@ export function AlgoVisualizer({
               type="button"
               aria-label={`跳至第 ${idx + 1} 帧`}
               className={`viz-dot ${idx === safeIndex ? 'viz-dot-active' : ''}`}
-              onClick={() => {
-                setPlaying(false)
-                setFrameIndex(idx)
-              }}
+              onClick={() => setFrameIndex(idx)}
             />
           ))}
         </div>
 
         <button
           type="button"
-          className="viz-speed-pill"
-          onClick={() => setSpeedIdx((prev) => (prev + 1) % SPEEDS.length)}
+          className="viz-icon-btn"
+          aria-label="下一步"
+          onClick={handleNextFrame}
         >
-          {SPEEDS[speedIdx].label}
+          ›
         </button>
       </div>
     </div>
