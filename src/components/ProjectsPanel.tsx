@@ -59,6 +59,7 @@ export function ProjectsPanel({
   const [deleting, setDeleting] = useState(false)
   const [newMilestoneText, setNewMilestoneText] = useState('')
   const [copiedSql, setCopiedSql] = useState(false)
+  const [showTemplates, setShowTemplates] = useState(false)
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     text: string
@@ -195,6 +196,7 @@ export function ProjectsPanel({
     setSelectedId(normalized.id)
     setDraft(projectToDraft(normalized))
     setSubTab('overview')
+    setShowTemplates(false)
     setFeedback({
       type: 'success',
       text: `已创建项目「${normalized.name}」，可按实际进展修改并保存。`,
@@ -415,24 +417,35 @@ export function ProjectsPanel({
         <div className="section-head">
           <div>
             <h2>我的实习项目</h2>
-            <p className="muted">按模板快速起稿，同步追踪开发进度与面试答辩话术。</p>
+            <p className="muted">同步追踪开发进度与面试答辩话术。</p>
           </div>
+          {projects.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => setShowTemplates((prev) => !prev)}
+            >
+              {showTemplates ? '收起模板' : '+ 新建项目'}
+            </button>
+          )}
         </div>
 
-        <div className="template-create-list">
-          {PROJECT_TEMPLATES.map((tpl) => (
-            <button
-              key={tpl.id}
-              type="button"
-              disabled={creating}
-              className="template-create-btn"
-              onClick={() => void handleCreateFromTemplate(tpl.draft)}
-            >
-              <strong>+ {tpl.label}</strong>
-              <span>{tpl.description}</span>
-            </button>
-          ))}
-        </div>
+        {(projects.length === 0 || showTemplates) && (
+          <div className="template-create-list">
+            {PROJECT_TEMPLATES.map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                disabled={creating}
+                className="template-create-btn"
+                onClick={() => void handleCreateFromTemplate(tpl.draft)}
+              >
+                <strong>+ {tpl.label}</strong>
+                <span>{tpl.description}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="project-list-wrap">
           <span className="history-block-label">

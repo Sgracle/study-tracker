@@ -372,6 +372,13 @@ function Dashboard({ session }: DashboardProps) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  function handleTabChange(nextTab: ActiveTab) {
+    setActiveTab(nextTab)
+    if (window.innerWidth <= 640) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
   async function handleSignOut() {
     await supabase.auth.signOut()
   }
@@ -397,7 +404,7 @@ function Dashboard({ session }: DashboardProps) {
         <button
           type="button"
           className={`tab-btn ${activeTab === 'daily' ? 'tab-btn-active' : ''}`}
-          onClick={() => setActiveTab('daily')}
+          onClick={() => handleTabChange('daily')}
         >
           每日记录与历史
           {isDirty && <span className="tab-dot" aria-hidden="true" />}
@@ -405,21 +412,21 @@ function Dashboard({ session }: DashboardProps) {
         <button
           type="button"
           className={`tab-btn ${activeTab === 'carl' ? 'tab-btn-active' : ''}`}
-          onClick={() => setActiveTab('carl')}
+          onClick={() => handleTabChange('carl')}
         >
           CodeTop 高频题单
         </button>
         <button
           type="button"
           className={`tab-btn ${activeTab === 'bagu' ? 'tab-btn-active' : ''}`}
-          onClick={() => setActiveTab('bagu')}
+          onClick={() => handleTabChange('bagu')}
         >
           Java 后端八股清单
         </button>
         <button
           type="button"
           className={`tab-btn ${activeTab === 'projects' ? 'tab-btn-active' : ''}`}
-          onClick={() => setActiveTab('projects')}
+          onClick={() => handleTabChange('projects')}
         >
           实习项目跟进 / 面试复盘
         </button>
@@ -524,6 +531,61 @@ function Dashboard({ session }: DashboardProps) {
           />
         </main>
       )}
+
+      <nav className="mobile-bottom-nav" aria-label="移动端底部导航">
+        <button
+          type="button"
+          className={`mobile-nav-btn ${activeTab === 'daily' ? 'mobile-nav-btn-active' : ''}`}
+          onClick={() => handleTabChange('daily')}
+        >
+          <span className="mobile-nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+            </svg>
+            {isDirty && <span className="mobile-nav-dot" />}
+          </span>
+          <span>打卡</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-btn ${activeTab === 'carl' ? 'mobile-nav-btn-active' : ''}`}
+          onClick={() => handleTabChange('carl')}
+        >
+          <span className="mobile-nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
+            </svg>
+          </span>
+          <span>刷题</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-btn ${activeTab === 'bagu' ? 'mobile-nav-btn-active' : ''}`}
+          onClick={() => handleTabChange('bagu')}
+        >
+          <span className="mobile-nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            </svg>
+          </span>
+          <span>八股</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-btn ${activeTab === 'projects' ? 'mobile-nav-btn-active' : ''}`}
+          onClick={() => handleTabChange('projects')}
+        >
+          <span className="mobile-nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M2 7a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Z" />
+            </svg>
+          </span>
+          <span>项目</span>
+        </button>
+      </nav>
     </div>
   )
 }
