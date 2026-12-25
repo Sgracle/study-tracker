@@ -16,9 +16,9 @@ interface AlgoVisualizerProps {
 }
 
 const SPEEDS = [
-  { label: '0.7x 慢放', ms: 2100 },
-  { label: '1x 标准', ms: 1350 },
-  { label: '1.6x 速览', ms: 820 },
+  { label: '0.7x', ms: 2200 },
+  { label: '1x', ms: 1450 },
+  { label: '1.6x', ms: 880 },
 ] as const
 
 function renderAuxPills(aux?: string[]) {
@@ -35,48 +35,88 @@ function renderAuxPills(aux?: string[]) {
 }
 
 function ArrayStage({ frame }: { frame: ArrayAnimFrame }) {
+  const count = Math.max(1, frame.values.length)
   const highlightMap = new Map(
     (frame.highlights ?? []).map((h) => [h.index, h.tone]),
   )
-  const pointersByIndex = new Map<
-    number,
-    { label: string; color: string }[]
-  >()
-  for (const ptr of frame.pointers ?? []) {
-    const list = pointersByIndex.get(ptr.index) ?? []
-    list.push({ label: ptr.label, color: ptr.color ?? 'cyan' })
-    pointersByIndex.set(ptr.index, list)
+
+  // Stack duplicate pointers sharing the same index vertically
+  const slotByPtrIdx: number[] = []
+  const seenCount = new Map<number, number>()
+  const ptrs = frame.pointers ?? []
+  for (const ptr of ptrs) {
+    const k = seenCount.get(ptr.index) ?? 0
+    slotByPtrIdx.push(k)
+    seenCount.set(ptr.index, k + 1)
   }
+  const maxStackDepth = Math.max(0, ...seenCount.values())
+
+  const hasWindow =
+    frame.window &&
+    frame.window[0] >= 0 &&
+    frame.window[1] >= frame.window[0] &&
+    frame.window[1] < count
+
+  const windowLeftPct = hasWindow ? (frame.window![0] / count) * 100 : 0
+  const windowWidthPct = hasWindow
+    ? ((frame.window![1] - frame.window![0] + 1) / count) * 100
+    : 0
 
   return (
     <div className="viz-array-wrap">
-      <div className="viz-array-cells">
-        {frame.values.map((val, idx) => {
-          const inWindow =
-            frame.window && idx >= frame.window[0] && idx <= frame.window[1]
-          const tone = highlightMap.get(idx)
-          const ptrs = pointersByIndex.get(idx) ?? []
+      <div className="viz-array-stage">
+        {maxStackDepth > 0 && (
+          <div
+            className="viz-ptr-rail"
+            style={{ height: `${maxStackDepth * 22 + 4}px` }}
+          >
+            {ptrs.map((ptr, idx) => {
+              const clamped = Math.max(0, Math.min(count - 1, ptr.index))
+              const leftPct = ((clamped + 0.5) / count) * 100
+              const bottomPx = slotByPtrIdx[idx] * 21
+              return (
+                <span
+                  key={`${ptr.label}-${idx}`}
+                  className={`viz-ptr viz-ptr-float viz-ptr-${ptr.color ?? 'cyan'}`}
+                  style={{
+                    left: `${leftPct}%`,
+                    bottom: `${bottomPx}px`,
+                  }}
+                >
+                  {ptr.label}
+                </span>
+              )
+            })}
+          </div>
+        )}
 
-          return (
-            <div key={idx} className="viz-array-col">
-              <div className="viz-ptr-slot">
-                {ptrs.map((p, pIdx) => (
-                  <span key={pIdx} className={`viz-ptr viz-ptr-${p.color}`}>
-                    {p.label}
-                  </span>
-                ))}
+        <div
+          className="viz-array-track"
+          style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+        >
+          {hasWindow && (
+            <div
+              className="viz-window-glide"
+              style={{
+                left: `calc(${windowLeftPct}% - 2px)`,
+                width: `calc(${windowWidthPct}% + 4px)`,
+              }}
+              aria-hidden="true"
+            />
+          )}
+
+          {frame.values.map((val, idx) => {
+            const tone = highlightMap.get(idx)
+            return (
+              <div key={idx} className="viz-array-col">
+                <div className={`viz-cell ${tone ? `viz-tone-${tone}` : ''}`}>
+                  {val}
+                </div>
+                <span className="viz-idx">{idx}</span>
               </div>
-              <div
-                className={`viz-cell ${inWindow ? 'viz-cell-window' : ''} ${
-                  tone ? `viz-tone-${tone}` : ''
-                }`}
-              >
-                {val}
-              </div>
-              <span className="viz-idx">{idx}</span>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
       </div>
       {renderAuxPills(frame.aux)}
     </div>
@@ -91,30 +131,43 @@ function LinkedListStage({
   markerPrefix: string
 }) {
   const count = Math.max(1, frame.nodes.length)
-  const stepX = 112
-  const startX = 48
-  const width = Math.max(340, startX * 2 + (count - 1) * stepX + 36)
-  const height = 148
-  const cy = 78
+  // Compact responsive viewBox so 4–6 nodes fit completely on 360px+ phones without clipping
+  const nodeW = 46
+  const nodeH = 30
+  const stepX = count <= 4 ? 86 : count === 5 ? 76 : 68
+  const padX = 36
+  const width = padX * 2 + (count - 1) * stepX
+  const height = 136
+  const cy = 76
 
   const posById = new Map<string, { x: number; y: number }>()
   frame.nodes.forEach((node, idx) => {
-    posById.set(node.id, { x: startX + idx * stepX, y: cy })
+    posById.set(node.id, { x: padX + idx * stepX, y: cy })
   })
 
-  const ptrsByNode = new Map<string, { label: string; color: string }[]>()
-  for (const ptr of frame.pointers ?? []) {
-    const list = ptrsByNode.get(ptr.nodeId) ?? []
-    list.push({ label: ptr.label, color: ptr.color ?? 'cyan' })
-    ptrsByNode.set(ptr.nodeId, list)
-  }
+  // Group pointers per node to stack cleanly while keeping pointer label as stable key for smooth glide
+  const stackSlot = new Map<string, number>()
+  const renderedPointers = (frame.pointers ?? [])
+    .map((ptr) => {
+      const pos = posById.get(ptr.nodeId)
+      if (!pos) return null
+      const slot = stackSlot.get(ptr.nodeId) ?? 0
+      stackSlot.set(ptr.nodeId, slot + 1)
+      return {
+        label: ptr.label,
+        color: ptr.color ?? 'cyan',
+        x: pos.x,
+        y: pos.y - 31 - slot * 19,
+      }
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
 
   return (
-    <div className="viz-svg-scroll">
+    <div className="viz-svg-wrap">
       <svg
-        className="viz-svg"
+        className="viz-svg viz-svg-ll"
         viewBox={`0 0 ${width} ${height}`}
-        style={{ minWidth: `${Math.min(width, 540)}px` }}
+        preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label={frame.caption}
       >
@@ -124,44 +177,44 @@ function LinkedListStage({
             viewBox="0 0 10 10"
             refX="8"
             refY="5"
-            markerWidth="6"
-            markerHeight="6"
+            markerWidth="5.5"
+            markerHeight="5.5"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c8bb2" />
+            <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#6f809b" />
           </marker>
           <marker
             id={`${markerPrefix}-arrow-active`}
             viewBox="0 0 10 10"
             refX="8"
             refY="5"
-            markerWidth="6"
-            markerHeight="6"
+            markerWidth="5.5"
+            markerHeight="5.5"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#86b3c7" />
+            <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#86b3c7" />
           </marker>
           <marker
             id={`${markerPrefix}-arrow-reversed`}
             viewBox="0 0 10 10"
             refX="8"
             refY="5"
-            markerWidth="6"
-            markerHeight="6"
+            markerWidth="5.5"
+            markerHeight="5.5"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#89b098" />
+            <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#89b098" />
           </marker>
           <marker
             id={`${markerPrefix}-arrow-cycle`}
             viewBox="0 0 10 10"
             refX="8"
             refY="5"
-            markerWidth="6"
-            markerHeight="6"
+            markerWidth="5.5"
+            markerHeight="5.5"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#cf8c84" />
+            <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#cf8c84" />
           </marker>
         </defs>
 
@@ -180,17 +233,17 @@ function LinkedListStage({
           if (isBackward || isLongJump || tone === 'cycle') {
             const curveY = tone === 'cycle' || isBackward ? cy + 44 : cy - 38
             const midX = (from.x + to.x) / 2
-            const startY = curveY > cy ? cy + 19 : cy - 19
-            d = `M ${from.x} ${startY} Q ${midX} ${curveY} ${to.x} ${startY}`
+            const anchorY = curveY > cy ? cy + nodeH / 2 + 1 : cy - nodeH / 2 - 1
+            d = `M ${from.x} ${anchorY} Q ${midX} ${curveY} ${to.x} ${anchorY}`
           } else {
-            const x1 = from.x + 28
-            const x2 = to.x - 30
+            const x1 = from.x + nodeW / 2 + 1
+            const x2 = to.x - nodeW / 2 - 3
             d = `M ${x1} ${cy} L ${x2} ${cy}`
           }
 
           return (
             <path
-              key={idx}
+              key={`${edge.from}-${edge.to}-${idx}`}
               d={d}
               fill="none"
               className={`viz-edge viz-edge-${tone}`}
@@ -202,49 +255,59 @@ function LinkedListStage({
         {frame.nodes.map((node) => {
           const pos = posById.get(node.id)
           if (!pos) return null
-          const ptrs = ptrsByNode.get(node.id) ?? []
-
+          const isActive = node.tone === 'active'
           return (
-            <g key={node.id} transform={`translate(${pos.x}, ${pos.y})`}>
-              {ptrs.map((p, pIdx) => (
-                <g
-                  key={pIdx}
-                  transform={`translate(0, ${-36 - pIdx * 18})`}
-                >
-                  <rect
-                    x={-26}
-                    y={-11}
-                    width={52}
-                    height={16}
-                    rx={8}
-                    className={`viz-svg-ptr viz-svg-ptr-${p.color}`}
-                  />
-                  <text
-                    textAnchor="middle"
-                    y={0.5}
-                    className="viz-svg-ptr-text"
-                  >
-                    {p.label}
-                  </text>
-                </g>
-              ))}
-
+            <g
+              key={node.id}
+              className="viz-svg-glide"
+              style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
+            >
+              {isActive && (
+                <rect
+                  x={-nodeW / 2 - 4}
+                  y={-nodeH / 2 - 4}
+                  width={nodeW + 8}
+                  height={nodeH + 8}
+                  rx={12}
+                  className="viz-svg-pulse-ring"
+                />
+              )}
               <rect
-                x={-26}
-                y={-18}
-                width={52}
-                height={36}
-                rx={10}
+                x={-nodeW / 2}
+                y={-nodeH / 2}
+                width={nodeW}
+                height={nodeH}
+                rx={9}
                 className={`viz-svg-node ${
                   node.tone ? `viz-svg-tone-${node.tone}` : ''
                 }`}
               />
-              <text
-                textAnchor="middle"
-                y={5}
-                className="viz-svg-node-text"
-              >
+              <text textAnchor="middle" y={4.5} className="viz-svg-node-text">
                 {node.label}
+              </text>
+            </g>
+          )
+        })}
+
+        {/* Gliding pointer badges keyed by pointer label for silky motion between nodes */}
+        {renderedPointers.map((p) => {
+          const pillW = Math.max(38, p.label.length * 7.5 + 14)
+          return (
+            <g
+              key={p.label}
+              className="viz-svg-glide"
+              style={{ transform: `translate(${p.x}px, ${p.y}px)` }}
+            >
+              <rect
+                x={-pillW / 2}
+                y={-9}
+                width={pillW}
+                height={16}
+                rx={8}
+                className={`viz-svg-ptr viz-svg-ptr-${p.color}`}
+              />
+              <text textAnchor="middle" y={2.5} className="viz-svg-ptr-text">
+                {p.label}
               </text>
             </g>
           )
@@ -262,18 +325,21 @@ function TreeOrGraphStage({
   frame: TreeAnimFrame | GraphAnimFrame
   markerPrefix: string
 }) {
-  const width = 400
-  const height = 215
+  const width = 360
+  const height = 200
   const nodeById = new Map(frame.nodes.map((n) => [n.id, n]))
 
-  const toX = (pct: number) => (pct / 100) * (width - 48) + 24
-  const toY = (pct: number) => (pct / 100) * (height - 40) + 20
+  const toX = (pct: number) => (pct / 100) * (width - 44) + 22
+  const toY = (pct: number) => (pct / 100) * (height - 38) + 19
+
+  const primaryActive = frame.nodes.find((n) => n.tone === 'active')
 
   return (
-    <div className="viz-svg-scroll">
+    <div className="viz-svg-wrap">
       <svg
         className="viz-svg viz-svg-tree"
         viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label={frame.caption}
       >
@@ -287,7 +353,7 @@ function TreeOrGraphStage({
             markerHeight="5.5"
             orient="auto"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c8bb2" />
+            <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#6f809b" />
           </marker>
           <marker
             id={`${markerPrefix}-dir-active`}
@@ -298,7 +364,7 @@ function TreeOrGraphStage({
             markerHeight="5.5"
             orient="auto"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#89b098" />
+            <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#89b098" />
           </marker>
         </defs>
 
@@ -314,7 +380,7 @@ function TreeOrGraphStage({
           const dx = x2 - x1
           const dy = y2 - y1
           const dist = Math.hypot(dx, dy) || 1
-          const r = 17
+          const r = 16
           const sx = x1 + (dx / dist) * r
           const sy = y1 + (dy / dist) * r
           const ex = x2 - (dx / dist) * (r + 3)
@@ -339,24 +405,41 @@ function TreeOrGraphStage({
           )
         })}
 
+        {/* Smoothly gliding focus orb moving between active tree/graph nodes */}
+        {primaryActive && (
+          <g
+            key="active-orb"
+            className="viz-svg-glide"
+            style={{
+              transform: `translate(${toX(primaryActive.x)}px, ${toY(primaryActive.y)}px)`,
+            }}
+          >
+            <circle r={22} className="viz-svg-pulse-ring" />
+          </g>
+        )}
+
         {frame.nodes.map((node) => {
           const cx = toX(node.x)
           const cy = toY(node.y)
           return (
-            <g key={node.id} transform={`translate(${cx}, ${cy})`}>
+            <g
+              key={node.id}
+              className="viz-svg-glide"
+              style={{ transform: `translate(${cx}px, ${cy}px)` }}
+            >
               <circle
-                r={17}
+                r={16}
                 className={`viz-svg-node ${
                   node.tone ? `viz-svg-tone-${node.tone}` : ''
                 }`}
               />
-              <text textAnchor="middle" y={4.5} className="viz-svg-node-text">
+              <text textAnchor="middle" y={4} className="viz-svg-node-text">
                 {node.label}
               </text>
               {node.badge && (
                 <text
                   textAnchor="middle"
-                  y={-22}
+                  y={-20}
                   className="viz-svg-badge-text"
                 >
                   {node.badge}
@@ -450,8 +533,8 @@ function StackStage({ frame }: { frame: StackAnimFrame }) {
           ) : (
             frame.stackItems.map((item, idx) => (
               <span
-                key={idx}
-                className={`viz-stack-item ${
+                key={`${item.label}-${idx}`}
+                className={`viz-stack-item viz-pop-in ${
                   item.tone ? `viz-tone-${item.tone}` : ''
                 }`}
               >
@@ -501,88 +584,104 @@ export function AlgoVisualizer({
   const totalFrames = animation.frames.length
   const safeIndex = totalFrames > 0 ? frameIndex % totalFrames : 0
   const currentFrame = animation.frames[safeIndex]
+  const durationMs = SPEEDS[speedIdx].ms
 
   useEffect(() => {
     if (!playing || totalFrames <= 1) return
     const timer = window.setInterval(() => {
       setFrameIndex((prev) => (prev + 1) % totalFrames)
-    }, SPEEDS[speedIdx].ms)
+    }, durationMs)
     return () => window.clearInterval(timer)
-  }, [playing, speedIdx, totalFrames])
+  }, [durationMs, playing, totalFrames])
 
   if (!currentFrame) return null
 
   return (
     <div className={`viz-shell ${variant === 'pop' ? 'viz-shell-pop' : ''}`}>
       <div className="viz-header">
-        <span className="viz-badge">GIF 原理动画</span>
+        <span className="viz-badge">原理动图</span>
         <span className="viz-example">{animation.example}</span>
       </div>
 
-      <div className="viz-stage">
-        <FrameCanvas frame={currentFrame} markerPrefix={markerPrefix} />
+      <div className="viz-stage-card">
+        <div className="viz-stage">
+          <FrameCanvas frame={currentFrame} markerPrefix={markerPrefix} />
+        </div>
+
+        {/* Continuous smooth progress ribbon synced to each frame's dwell duration */}
+        <div className="viz-timer-track" aria-hidden="true">
+          <div
+            key={`${safeIndex}-${speedIdx}-${playing}`}
+            className={`viz-timer-fill ${playing ? 'viz-timer-running' : ''}`}
+            style={{ animationDuration: `${durationMs}ms` }}
+          />
+        </div>
       </div>
 
-      <p className="viz-caption">
-        <strong>
-          步骤 {safeIndex + 1}/{totalFrames}：
-        </strong>
+      <p key={safeIndex} className="viz-caption viz-caption-fade">
+        <span className="viz-step-pill">
+          {safeIndex + 1}/{totalFrames}
+        </span>
         {currentFrame.caption}
       </p>
 
-      <div className="viz-controls">
-        <div className="viz-control-btns">
+      {/* Ultra-clean single-row minimalist control strip */}
+      <div className="viz-bar">
+        <div className="viz-bar-group">
           <button
             type="button"
-            className="viz-btn"
+            className="viz-icon-btn"
+            aria-label="上一步"
             onClick={() => {
               setPlaying(false)
               setFrameIndex((prev) => (prev - 1 + totalFrames) % totalFrames)
             }}
           >
-            ◀ 上一步
+            ‹
           </button>
           <button
             type="button"
-            className="viz-btn viz-btn-primary"
+            className="viz-icon-btn viz-icon-play"
+            aria-label={playing ? '暂停' : '播放'}
             onClick={() => setPlaying((prev) => !prev)}
           >
-            {playing ? '⏸ 暂停' : '▶ 自动循环'}
+            {playing ? '❚❚' : '▶'}
           </button>
           <button
             type="button"
-            className="viz-btn"
+            className="viz-icon-btn"
+            aria-label="下一步"
             onClick={() => {
               setPlaying(false)
               setFrameIndex((prev) => (prev + 1) % totalFrames)
             }}
           >
-            下一步 ▶
+            ›
           </button>
+        </div>
+
+        <div className="viz-dots" role="tablist" aria-label="动画帧跳转">
+          {animation.frames.map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              aria-label={`跳至第 ${idx + 1} 帧`}
+              className={`viz-dot ${idx === safeIndex ? 'viz-dot-active' : ''}`}
+              onClick={() => {
+                setPlaying(false)
+                setFrameIndex(idx)
+              }}
+            />
+          ))}
         </div>
 
         <button
           type="button"
-          className="viz-btn"
+          className="viz-speed-pill"
           onClick={() => setSpeedIdx((prev) => (prev + 1) % SPEEDS.length)}
         >
           {SPEEDS[speedIdx].label}
         </button>
-      </div>
-
-      <div className="viz-dots" role="tablist" aria-label="动画帧跳转">
-        {animation.frames.map((_, idx) => (
-          <button
-            key={idx}
-            type="button"
-            aria-label={`跳至第 ${idx + 1} 帧`}
-            className={`viz-dot ${idx === safeIndex ? 'viz-dot-active' : ''}`}
-            onClick={() => {
-              setPlaying(false)
-              setFrameIndex(idx)
-            }}
-          />
-        ))}
       </div>
     </div>
   )
