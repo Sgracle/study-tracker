@@ -8,7 +8,7 @@ import { LogEditor } from './components/LogEditor'
 import { LoginForm } from './components/LoginForm'
 import { ProjectsPanel } from './components/ProjectsPanel'
 import { StatsBar } from './components/StatsBar'
-import type { AlgoProblem, BaguTopic } from './data/curriculum'
+import type { BaguTopic } from './data/curriculum'
 import { supabase } from './lib/supabase'
 import type {
   DailyLog,
@@ -285,33 +285,6 @@ function Dashboard({ session }: DashboardProps) {
     setUpdatingProgressKey(null)
   }
 
-  async function handleAddCarlToDraft(
-    sourceLabel: string,
-    groupTitle: string,
-    problem: AlgoProblem,
-  ) {
-    if (!progressMap[problem.key]) {
-      await updateItemProgress(problem.key, 'carl', 'done')
-    }
-
-    setDraft((prev) => {
-      if (prev.solved_problem_ids.includes(problem.key)) {
-        return prev
-      }
-      const line = `- [${sourceLabel}·${groupTitle}] LC ${problem.lcNumber}. ${problem.title}（${problem.difficulty}）`
-      const nextContent = prev.study_content.trim()
-        ? `${prev.study_content.trim()}\n${line}`
-        : line
-
-      return {
-        ...prev,
-        problems_solved: prev.problems_solved + 1,
-        solved_problem_ids: [...prev.solved_problem_ids, problem.key],
-        study_content: nextContent,
-      }
-    })
-  }
-
   async function handleAddBaguToDraft(moduleTitle: string, topic: BaguTopic) {
     if (!progressMap[topic.key]) {
       await updateItemProgress(topic.key, 'bagu', 'done')
@@ -554,14 +527,7 @@ function Dashboard({ session }: DashboardProps) {
 
       {activeTab === 'carl' && (
         <main>
-          <CarlRoadmap
-            activeDate={draft.log_date}
-            draftProblemIds={draft.solved_problem_ids}
-            progressMap={progressMap}
-            updatingKey={updatingProgressKey}
-            onUpdateStatus={(key, next) => updateItemProgress(key, 'carl', next)}
-            onAddProblemToDraft={handleAddCarlToDraft}
-          />
+          <CarlRoadmap />
         </main>
       )}
 

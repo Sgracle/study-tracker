@@ -3272,3 +3272,228 @@
     width: 84px;
   }
 }
+
+/* Collapsible Stats Overview Bar */
+.stats-collapsible {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stats-toggle-bar {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s ease;
+}
+
+.stats-toggle-bar:hover {
+  border-color: var(--primary);
+}
+
+.stats-summary-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stats-summary-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.stats-summary-chip {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-toggle-hint {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+/* One-Stop Clean Problem Study Card & Problem Statement */
+.problem-study-card {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.problem-card-open {
+  border-color: var(--primary);
+  box-shadow: 0 4px 16px rgba(31, 94, 255, 0.08);
+}
+
+.problem-row-trigger {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.problem-row-trigger:hover {
+  background: var(--surface-subtle);
+}
+
+.problem-title-text {
+  font-size: 0.94rem;
+  font-weight: 650;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.problem-expand-cue {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.problem-study-card .solution-drawer {
+  border-radius: 0;
+  border-left: none;
+  border-top: 1px solid var(--border);
+  padding: 14px;
+}
+
+.drawer-util-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drawer-lc-link {
+  text-decoration: none;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.statement-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.statement-desc {
+  font-size: 0.9rem;
+  line-height: 1.68;
+  color: var(--text);
+}
+
+.example-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.example-card {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.84rem;
+}
+
+.example-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.example-line {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.example-line code {
+  font-family: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+  font-size: 0.8rem;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  word-break: break-all;
+}
+
+.example-note {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.constraints-line {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+}
+
+@media (max-width: 640px) {
+  .stats-toggle-bar {
+    padding: 9px 11px;
+  }
+
+  .stats-summary-chip {
+    font-size: 0.72rem;
+    padding: 2px 7px;
+  }
+
+  .problem-row-trigger {
+    padding: 12px 11px;
+  }
+
+  .problem-title-text {
+    font-size: 0.9rem;
+  }
+
+  .problem-study-card .solution-drawer {
+    padding: 11px 10px;
+  }
+
+  .study-tabs-4 .seg-btn {
+    font-size: 0.76rem;
+    padding: 6px 4px;
+  }
+
+  .drawer-util-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+}

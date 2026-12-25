@@ -1,54 +1,32 @@
 import { useState } from 'react'
-import { CARL_CHAPTERS, CODETOP_GROUPS } from '../data/curriculum'
-import type { AlgoProblem } from '../data/curriculum'
 import { loadProblemAnimation } from '../data/animations'
 import type { ProblemAnimation } from '../data/animations'
-import { loadAllSolutions, loadSolutionDetail } from '../data/solutions'
+import { CARL_CHAPTERS, CODETOP_GROUPS } from '../data/curriculum'
+import type { AlgoProblem } from '../data/curriculum'
+import { loadSolutionDetail } from '../data/solutions'
 import type { SolutionDetail } from '../data/solutions'
-import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
+import { loadProblemStatement } from '../data/statements'
+import type { ProblemStatement } from '../data/statements'
 import { AlgoVisualizer } from './AlgoVisualizer'
 
-interface CarlRoadmapProps {
-  activeDate: string
-  draftProblemIds: string[]
-  progressMap: ProgressMap
-  updatingKey: string | null
-  onUpdateStatus: (itemKey: string, nextStatus: ProgressStatus | null) => Promise<void>
-  onAddProblemToDraft: (
-    sourceLabel: string,
-    groupTitle: string,
-    problem: AlgoProblem,
-  ) => Promise<void>
-}
-
 type TrackMode = 'codetop' | 'carl'
-type StatusFilter = 'all' | 'todo' | 'done' | 'review'
-type DetailTab = 'guide' | 'anim' | 'code'
+type DetailTab = 'statement' | 'anim' | 'guide' | 'code'
 
-export function CarlRoadmap({
-  activeDate,
-  draftProblemIds,
-  progressMap,
-  updatingKey,
-  onUpdateStatus,
-  onAddProblemToDraft,
-}: CarlRoadmapProps) {
+export function CarlRoadmap() {
   const [trackMode, setTrackMode] = useState<TrackMode>('codetop')
   const [selectedGroup, setSelectedGroup] = useState<string>('all')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [onlyTopFreq, setOnlyTopFreq] = useState(false)
   const [keyword, setKeyword] = useState('')
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({})
-  const [expandAll, setExpandAll] = useState(false)
   const [detailTabs, setDetailTabs] = useState<Record<string, DetailTab>>({})
+  const [statements, setStatements] = useState<Record<string, ProblemStatement>>({})
   const [solutions, setSolutions] = useState<Record<string, SolutionDetail>>({})
   const [animations, setAnimations] = useState<Record<string, ProblemAnimation>>({})
   const [loadingKeys, setLoadingKeys] = useState<Record<string, boolean>>({})
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   const groups = trackMode === 'codetop' ? CODETOP_GROUPS : CARL_CHAPTERS
-  const sourceLabel = trackMode === 'codetop' ? 'CodeTop' : '代码随想录'
   const normalizedKeyword = keyword.trim().toLowerCase()
 
   const visibleGroups = groups.filter(
@@ -63,21 +41,22 @@ export function CarlRoadmap({
     }
   }
 
-  function isExpanded(key: string): boolean {
-    return expandAll || Boolean(expandedKeys[key])
-  }
-
   async function ensureAssetsLoaded(lcNumber: string) {
+    const needStmt = !statements[lcNumber]
     const needSol = !solutions[lcNumber]
     const needAnim = !animations[lcNumber]
-    if ((!needSol && !needAnim) || loadingKeys[lcNumber]) return
+    if ((!needStmt && !needSol && !needAnim) || loadingKeys[lcNumber]) return
 
     setLoadingKeys((prev) => ({ ...prev, [lcNumber]: true }))
     try {
-      const [detail, anim] = await Promise.all([
+      const [stmt, detail, anim] = await Promise.all([
+        needStmt ? loadProblemStatement(lcNumber) : Promise.resolve(null),
         needSol ? loadSolutionDetail(lcNumber) : Promise.resolve(null),
         needAnim ? loadProblemAnimation(lcNumber) : Promise.resolve(null),
       ])
+      if (stmt) {
+        setStatements((prev) => ({ ...prev, [lcNumber]: stmt }))
+      }
       if (detail) {
         setSolutions((prev) => ({ ...prev, [lcNumber]: detail }))
       }
@@ -89,34 +68,11 @@ export function CarlRoadmap({
     }
   }
 
-  async function toggleExplain(problem: AlgoProblem, preferredTab?: DetailTab) {
-    const currentlyOpen = isExpanded(problem.key)
-    const currentTab = detailTabs[problem.key] ?? 'guide'
-
-    if (currentlyOpen && (!preferredTab || preferredTab === currentTab)) {
-      if (expandAll) {
-        setExpandAll(false)
-        setExpandedKeys({ [problem.key]: false })
-      } else {
-        setExpandedKeys((prev) => ({ ...prev, [problem.key]: false }))
-      }
-      return
-    }
-
-    if (preferredTab) {
-      setDetailTabs((prev) => ({ ...prev, [problem.key]: preferredTab }))
-    }
-    setExpandedKeys((prev) => ({ ...prev, [problem.key]: true }))
-    await ensureAssetsLoaded(problem.lcNumber)
-  }
-
-  async function handleToggleExpandAll() {
-    const next = !expandAll
-    setExpandAll(next)
-    setExpandedKeys({})
-    if (next) {
-      const all = await loadAllSolutions()
-      setSolutions((prev) => ({ ...prev, ...all }))
+  async function handleToggleProblem(problem: AlgoProblem) {
+    const nextOpen = !expandedKeys[problem.key]
+    setExpandedKeys((prev) => ({ ...prev, [problem.key]: nextOpen }))
+    if (nextOpen) {
+      await ensureAssetsLoaded(problem.lcNumber)
     }
   }
 
@@ -128,7 +84,7 @@ export function CarlRoadmap({
         setCopiedKey((prev) => (prev === problemKey ? null : prev))
       }, 1500)
     } catch {
-      // Clipboard API may be unavailable on non-HTTPS origins; ignore quietly
+      // Ignore clipboard failure
     }
   }
 
@@ -138,13 +94,11 @@ export function CarlRoadmap({
         <div>
           <h2>
             {trackMode === 'codetop'
-              ? 'CodeTop 官网高频 Top 100 题单'
-              : '《代码随想录》系统刷题清单'}
+              ? 'CodeTop 官网高频 Top 100 一站式学习'
+              : '《代码随想录》系统专题一站式学习'}
           </h2>
           <p className="muted">
-            {trackMode === 'codetop'
-              ? '同步 codetop.cc 面试考频排序前 100 题，每题含随想录精讲、原理动图与逐行注释 Java 答案。'
-              : '按章节系统刷题，两份题单共享同题号云端进度，零重复打卡。'}
+            点击任意题目展开完整学习工作区：原题描述 → 原理动图 → 随想录精讲 → 逐行注释 Java 答案。
           </p>
         </div>
 
@@ -175,66 +129,33 @@ export function CarlRoadmap({
           >
             全部专题
           </button>
-          {groups.map((group) => {
-            const doneCount = group.problems.filter((p) =>
-              Boolean(progressMap[p.key]),
-            ).length
-            return (
-              <button
-                key={group.id}
-                type="button"
-                className={`pill ${selectedGroup === group.id ? 'pill-active' : ''}`}
-                onClick={() => setSelectedGroup(group.id)}
-              >
-                {group.title} ({doneCount}/{group.problems.length})
-              </button>
-            )
-          })}
+          {groups.map((group) => (
+            <button
+              key={group.id}
+              type="button"
+              className={`pill ${selectedGroup === group.id ? 'pill-active' : ''}`}
+              onClick={() => setSelectedGroup(group.id)}
+            >
+              {group.title} ({group.problems.length})
+            </button>
+          ))}
         </div>
 
         <div className="filter-row">
-          <div className="segmented">
-            {(
-              [
-                ['all', '全部'],
-                ['todo', '未刷'],
-                ['done', '已刷'],
-                ['review', '待二刷'],
-              ] as const
-            ).map(([val, label]) => (
-              <button
-                key={val}
-                type="button"
-                className={`seg-btn ${statusFilter === val ? 'seg-btn-active' : ''}`}
-                onClick={() => setStatusFilter(val)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
           {trackMode === 'codetop' && (
             <button
               type="button"
               className={`mini-btn ${onlyTopFreq ? 'mini-btn-freq-active' : ''}`}
               onClick={() => setOnlyTopFreq((prev) => !prev)}
             >
-              {onlyTopFreq ? '✓ 仅看极高频' : '筛选极高频'}
+              {onlyTopFreq ? '✓ 仅看 Top 40 极高频' : '筛选 Top 40 极高频'}
             </button>
           )}
-
-          <button
-            type="button"
-            className="mini-btn"
-            onClick={() => void handleToggleExpandAll()}
-          >
-            {expandAll ? '收起全部详解' : '展开全部详解'}
-          </button>
 
           <input
             type="search"
             className="search-input"
-            placeholder="按题号、名称或算法思路搜索（如 146 / LRU / 背包）..."
+            placeholder="按题号、名称或算法思路搜索（如 146 / LRU / 链表）..."
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
           />
@@ -244,10 +165,6 @@ export function CarlRoadmap({
       <div className="chapter-groups">
         {visibleGroups.map((group) => {
           const filteredProblems = group.problems.filter((problem) => {
-            const status = progressMap[problem.key] ?? null
-            if (statusFilter === 'todo' && status !== null) return false
-            if (statusFilter === 'done' && status !== 'done') return false
-            if (statusFilter === 'review' && status !== 'review') return false
             if (onlyTopFreq && problem.frequency !== '极高频') return false
 
             if (normalizedKeyword) {
@@ -260,42 +177,40 @@ export function CarlRoadmap({
 
           if (filteredProblems.length === 0) return null
 
-          const solvedInGroup = group.problems.filter((p) =>
-            Boolean(progressMap[p.key]),
-          ).length
-
           return (
             <div key={group.id} className="chapter-block">
               <div className="chapter-header">
                 <h3>{group.title}</h3>
-                <span className="muted">
-                  已完成 {solvedInGroup} / {group.problems.length}
-                </span>
+                <span className="muted">共 {filteredProblems.length} 题</span>
               </div>
 
               <ul className="problem-list">
                 {filteredProblems.map((problem) => {
-                  const status = progressMap[problem.key] ?? null
-                  const inDraft = draftProblemIds.includes(problem.key)
-                  const busy = updatingKey === problem.key
-                  const expanded = isExpanded(problem.key)
-                  const activeDetailTab = detailTabs[problem.key] ?? 'guide'
+                  const expanded = Boolean(expandedKeys[problem.key])
+                  const activeDetailTab = detailTabs[problem.key] ?? 'statement'
+                  const stmt = statements[problem.lcNumber]
                   const detail = solutions[problem.lcNumber]
                   const anim = animations[problem.lcNumber]
-                  const isLoadingDetail = Boolean(loadingKeys[problem.lcNumber])
+                  const isLoading = Boolean(loadingKeys[problem.lcNumber])
+
+                  const displayTitle =
+                    problem.lcNumber === 'offer22'
+                      ? problem.title
+                      : `LC ${problem.lcNumber}. ${problem.title}`
 
                   return (
                     <li
                       key={problem.key}
-                      className={`problem-card ${
-                        status === 'done'
-                          ? 'problem-row-done'
-                          : status === 'review'
-                            ? 'problem-row-review'
-                            : ''
+                      className={`problem-card problem-study-card ${
+                        expanded ? 'problem-card-open' : ''
                       }`}
                     >
-                      <div className="problem-top-row">
+                      <button
+                        type="button"
+                        className="problem-row-trigger"
+                        aria-expanded={expanded}
+                        onClick={() => void handleToggleProblem(problem)}
+                      >
                         <div className="problem-info">
                           {trackMode === 'codetop' && problem.codetopRank && (
                             <span className="rank-tag">#{problem.codetopRank}</span>
@@ -322,121 +237,56 @@ export function CarlRoadmap({
                               考频 {problem.codetopFreq}
                             </span>
                           )}
-                          <a
-                            href={`https://leetcode.cn/problems/${problem.slug}/`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="problem-link"
-                          >
-                            {problem.lcNumber === 'offer22'
-                              ? `${problem.title} ↗`
-                              : `LC ${problem.lcNumber}. ${problem.title} ↗`}
-                          </a>
+                          <span className="problem-title-text">{displayTitle}</span>
                         </div>
 
-                        <div className="problem-controls">
-                          <button
-                            type="button"
-                            className={`mini-btn ${
-                              expanded && activeDetailTab === 'guide'
-                                ? 'mini-btn-explain-open'
-                                : ''
-                            }`}
-                            onClick={() => void toggleExplain(problem, 'guide')}
-                          >
-                            {expanded && activeDetailTab === 'guide'
-                              ? '收起精讲'
-                              : '随想录精讲'}
-                          </button>
-
-                          <button
-                            type="button"
-                            className={`mini-btn ${
-                              expanded && activeDetailTab === 'anim'
-                                ? 'mini-btn-explain-open'
-                                : ''
-                            }`}
-                            onClick={() => void toggleExplain(problem, 'anim')}
-                          >
-                            {expanded && activeDetailTab === 'anim'
-                              ? '收起动图'
-                              : '动图演示'}
-                          </button>
-
-                          <button
-                            type="button"
-                            className={`mini-btn ${
-                              expanded && activeDetailTab === 'code'
-                                ? 'mini-btn-explain-open'
-                                : ''
-                            }`}
-                            onClick={() => void toggleExplain(problem, 'code')}
-                          >
-                            {expanded && activeDetailTab === 'code'
-                              ? '收起答案'
-                              : 'Java 注释答案'}
-                          </button>
-
-                          <div className="status-toggles">
-                            <button
-                              type="button"
-                              disabled={busy}
-                              className={`mini-btn ${
-                                status === 'done' ? 'mini-btn-done' : ''
-                              }`}
-                              onClick={() =>
-                                void onUpdateStatus(
-                                  problem.key,
-                                  status === 'done' ? null : 'done',
-                                )
-                              }
-                            >
-                              {status === 'done' ? '✓ 已刷' : '标为已刷'}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              className={`mini-btn ${
-                                status === 'review' ? 'mini-btn-review' : ''
-                              }`}
-                              onClick={() =>
-                                void onUpdateStatus(
-                                  problem.key,
-                                  status === 'review' ? null : 'review',
-                                )
-                              }
-                            >
-                              {status === 'review' ? '★ 待二刷' : '待二刷'}
-                            </button>
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={busy || inDraft}
-                            className={`btn ${
-                              inDraft ? 'btn-secondary' : 'btn-primary'
-                            } btn-compact`}
-                            onClick={() =>
-                              void onAddProblemToDraft(
-                                sourceLabel,
-                                group.title,
-                                problem,
-                              )
-                            }
-                          >
-                            {inDraft ? '已在当日记录' : `+ 记入 ${activeDate}`}
-                          </button>
-                        </div>
-                      </div>
+                        <span className="problem-expand-cue">
+                          {expanded ? '收起 ▴' : '学习 ▾'}
+                        </span>
+                      </button>
 
                       {expanded && (
                         <div className="solution-drawer">
                           <div className="solution-drawer-bar">
-                            <div className="segmented">
+                            <div className="segmented study-tabs-4">
                               <button
                                 type="button"
                                 className={`seg-btn ${
-                                  activeDetailTab === 'guide' ? 'seg-btn-active' : ''
+                                  activeDetailTab === 'statement'
+                                    ? 'seg-btn-active'
+                                    : ''
+                                }`}
+                                onClick={() =>
+                                  setDetailTabs((prev) => ({
+                                    ...prev,
+                                    [problem.key]: 'statement',
+                                  }))
+                                }
+                              >
+                                题目描述
+                              </button>
+                              <button
+                                type="button"
+                                className={`seg-btn ${
+                                  activeDetailTab === 'anim'
+                                    ? 'seg-btn-active'
+                                    : ''
+                                }`}
+                                onClick={() =>
+                                  setDetailTabs((prev) => ({
+                                    ...prev,
+                                    [problem.key]: 'anim',
+                                  }))
+                                }
+                              >
+                                动图演示
+                              </button>
+                              <button
+                                type="button"
+                                className={`seg-btn ${
+                                  activeDetailTab === 'guide'
+                                    ? 'seg-btn-active'
+                                    : ''
                                 }`}
                                 onClick={() =>
                                   setDetailTabs((prev) => ({
@@ -450,22 +300,9 @@ export function CarlRoadmap({
                               <button
                                 type="button"
                                 className={`seg-btn ${
-                                  activeDetailTab === 'anim' ? 'seg-btn-active' : ''
-                                }`}
-                                onClick={() => {
-                                  setDetailTabs((prev) => ({
-                                    ...prev,
-                                    [problem.key]: 'anim',
-                                  }))
-                                  void ensureAssetsLoaded(problem.lcNumber)
-                                }}
-                              >
-                                动图演示
-                              </button>
-                              <button
-                                type="button"
-                                className={`seg-btn ${
-                                  activeDetailTab === 'code' ? 'seg-btn-active' : ''
+                                  activeDetailTab === 'code'
+                                    ? 'seg-btn-active'
+                                    : ''
                                 }`}
                                 onClick={() =>
                                   setDetailTabs((prev) => ({
@@ -474,24 +311,74 @@ export function CarlRoadmap({
                                   }))
                                 }
                               >
-                                Java 注释答案
+                                Java 答案
                               </button>
                             </div>
 
-                            {activeDetailTab === 'code' && detail && (
-                              <button
-                                type="button"
-                                className="mini-btn"
-                                onClick={() =>
-                                  void handleCopyCode(problem.key, detail.javaCode)
-                                }
+                            <div className="drawer-util-actions">
+                              {activeDetailTab === 'code' && detail && (
+                                <button
+                                  type="button"
+                                  className="mini-btn"
+                                  onClick={() =>
+                                    void handleCopyCode(
+                                      problem.key,
+                                      detail.javaCode,
+                                    )
+                                  }
+                                >
+                                  {copiedKey === problem.key
+                                    ? '已复制 ✓'
+                                    : '复制代码'}
+                                </button>
+                              )}
+                              <a
+                                href={`https://leetcode.cn/problems/${problem.slug}/`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mini-btn drawer-lc-link"
                               >
-                                {copiedKey === problem.key ? '已复制 ✓' : '复制 Java 代码'}
-                              </button>
-                            )}
+                                力扣原题 ↗
+                              </a>
+                            </div>
                           </div>
 
-                          {activeDetailTab === 'anim' ? (
+                          {activeDetailTab === 'statement' ? (
+                            isLoading || !stmt ? (
+                              <p className="muted">正在加载题目描述...</p>
+                            ) : (
+                              <div className="statement-box">
+                                <p className="statement-desc">{stmt.description}</p>
+                                <div className="example-list">
+                                  {stmt.examples.map((ex, idx) => (
+                                    <div key={idx} className="example-card">
+                                      <span className="example-label">
+                                        示例 {idx + 1}
+                                      </span>
+                                      <div className="example-line">
+                                        <strong>输入：</strong>
+                                        <code>{ex.input}</code>
+                                      </div>
+                                      <div className="example-line">
+                                        <strong>输出：</strong>
+                                        <code>{ex.output}</code>
+                                      </div>
+                                      {ex.note && (
+                                        <p className="example-note">
+                                          <strong>解释：</strong>
+                                          {ex.note}
+                                        </p>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                                <p className="constraints-line">
+                                  <strong>数据规模与要求：</strong>
+                                  {stmt.constraints}
+                                </p>
+                              </div>
+                            )
+                          ) : activeDetailTab === 'anim' ? (
                             anim ? (
                               <AlgoVisualizer
                                 key={problem.key}
@@ -500,12 +387,14 @@ export function CarlRoadmap({
                             ) : (
                               <p className="muted">正在加载原理动画演示...</p>
                             )
-                          ) : isLoadingDetail || !detail ? (
+                          ) : isLoading || !detail ? (
                             <p className="muted">正在加载精讲与注释代码...</p>
                           ) : activeDetailTab === 'guide' ? (
                             <div className="guide-sections">
                               <div className="guide-section">
-                                <span className="explain-heading">一、核心直觉与切入思路</span>
+                                <span className="explain-heading">
+                                  一、核心直觉与切入思路
+                                </span>
                                 <p className="explain-text">{detail.intuition}</p>
                               </div>
 
@@ -519,7 +408,9 @@ export function CarlRoadmap({
                               </div>
 
                               <div className="guide-section">
-                                <span className="explain-heading">三、高频易错点与边界</span>
+                                <span className="explain-heading">
+                                  三、高频易错点与边界
+                                </span>
                                 <ul className="explain-bullets">
                                   {detail.pitfalls.map((pitfall, idx) => (
                                     <li key={idx}>{pitfall}</li>
