@@ -15,7 +15,7 @@ type DetailTab = 'statement' | 'anim' | 'guide' | 'code'
 export function CarlRoadmap() {
   const [trackMode, setTrackMode] = useState<TrackMode>('codetop')
   const [selectedGroup, setSelectedGroup] = useState<string>('all')
-  const [onlyTopFreq, setOnlyTopFreq] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({})
@@ -36,9 +36,6 @@ export function CarlRoadmap() {
   function handleTrackSwitch(nextTrack: TrackMode) {
     setTrackMode(nextTrack)
     setSelectedGroup('all')
-    if (nextTrack !== 'codetop') {
-      setOnlyTopFreq(false)
-    }
   }
 
   async function ensureAssetsLoaded(lcNumber: string) {
@@ -88,76 +85,92 @@ export function CarlRoadmap() {
     }
   }
 
-  return (
-    <section className="card curriculum-card">
-      <div className="section-head">
-        <h2>{trackMode === 'codetop' ? 'CodeTop Top 100' : '代码随想录'}</h2>
+  const showGroupHeading =
+    trackMode === 'carl' && selectedGroup === 'all' && !normalizedKeyword
 
+  return (
+    <section className="card curriculum-card roadmap-clean-card">
+      <div className="roadmap-top-bar">
         <div className="track-switcher" role="tablist" aria-label="题单路线切换">
           <button
             type="button"
             className={`seg-btn ${trackMode === 'codetop' ? 'seg-btn-active' : ''}`}
             onClick={() => handleTrackSwitch('codetop')}
           >
-            CodeTop 100
+            CodeTop
           </button>
           <button
             type="button"
             className={`seg-btn ${trackMode === 'carl' ? 'seg-btn-active' : ''}`}
             onClick={() => handleTrackSwitch('carl')}
           >
-            代码随想录
+            随想录
           </button>
         </div>
-      </div>
 
-      <div className="filter-toolbar">
-        <div className="chapter-pills" role="tablist" aria-label="题单专题分类">
-          <button
-            type="button"
-            className={`pill ${selectedGroup === 'all' ? 'pill-active' : ''}`}
-            onClick={() => setSelectedGroup('all')}
-          >
-            全部
-          </button>
-          {groups.map((group) => (
-            <button
-              key={group.id}
-              type="button"
-              className={`pill ${selectedGroup === group.id ? 'pill-active' : ''}`}
-              onClick={() => setSelectedGroup(group.id)}
-            >
-              {group.title} ({group.problems.length})
-            </button>
-          ))}
-        </div>
-
-        <div className="filter-row">
-          {trackMode === 'codetop' && (
-            <button
-              type="button"
-              className={`mini-btn ${onlyTopFreq ? 'mini-btn-freq-active' : ''}`}
-              onClick={() => setOnlyTopFreq((prev) => !prev)}
-            >
-              {onlyTopFreq ? '✓ Top 40' : 'Top 40'}
-            </button>
+        <button
+          type="button"
+          className={`search-icon-btn ${searchOpen || keyword ? 'search-icon-btn-active' : ''}`}
+          aria-label="搜索题目"
+          aria-expanded={searchOpen || Boolean(keyword)}
+          onClick={() => {
+            if (searchOpen && !keyword) {
+              setSearchOpen(false)
+            } else if (keyword) {
+              setKeyword('')
+              setSearchOpen(false)
+            } else {
+              setSearchOpen(true)
+            }
+          }}
+        >
+          {searchOpen || keyword ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
           )}
-
-          <input
-            type="search"
-            className="search-input"
-            placeholder="搜索题号或名称..."
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-          />
-        </div>
+        </button>
       </div>
 
-      <div className="chapter-groups">
+      {(searchOpen || keyword) && (
+        <input
+          type="search"
+          autoFocus
+          className="search-input roadmap-search-input"
+          placeholder="题号或名称"
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
+        />
+      )}
+
+      <div className="chapter-pills roadmap-pills" role="tablist" aria-label="范围筛选">
+        <button
+          type="button"
+          className={`pill ${selectedGroup === 'all' ? 'pill-active' : ''}`}
+          onClick={() => setSelectedGroup('all')}
+        >
+          全部
+        </button>
+        {groups.map((group) => (
+          <button
+            key={group.id}
+            type="button"
+            className={`pill ${selectedGroup === group.id ? 'pill-active' : ''}`}
+            onClick={() => setSelectedGroup(group.id)}
+          >
+            {group.title}
+          </button>
+        ))}
+      </div>
+
+      <div className="chapter-groups roadmap-list-wrap">
         {visibleGroups.map((group) => {
           const filteredProblems = group.problems.filter((problem) => {
-            if (onlyTopFreq && problem.frequency !== '极高频') return false
-
             if (normalizedKeyword) {
               const target =
                 `${problem.lcNumber} ${problem.title} ${problem.idea}`.toLowerCase()
@@ -170,10 +183,11 @@ export function CarlRoadmap() {
 
           return (
             <div key={group.id} className="chapter-block">
-              <div className="chapter-header">
-                <h3>{group.title}</h3>
-                <span className="muted">{filteredProblems.length}</span>
-              </div>
+              {showGroupHeading && (
+                <div className="chapter-header">
+                  <h3>{group.title}</h3>
+                </div>
+              )}
 
               <ul className="problem-list">
                 {filteredProblems.map((problem) => {

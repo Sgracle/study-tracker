@@ -1242,7 +1242,7 @@ function pickCodeTop(specs: CodeTopEntrySpec[]): AlgoProblem[] {
 export const CODETOP_GROUPS: ProblemGroup[] = [
   {
     id: 'ct-top-1-20',
-    title: 'Top 1–20（最高频必刷）',
+    title: '1–20',
     problems: pickCodeTop([
       { rank: 1, id: '3', freq: 1235 },
       { rank: 2, id: '146', freq: 973 },
@@ -1268,7 +1268,7 @@ export const CODETOP_GROUPS: ProblemGroup[] = [
   },
   {
     id: 'ct-top-21-40',
-    title: 'Top 21–40（核心高频）',
+    title: '21–40',
     problems: pickCodeTop([
       { rank: 21, id: '103', freq: 273 },
       { rank: 22, id: '236', freq: 273 },
@@ -1294,7 +1294,7 @@ export const CODETOP_GROUPS: ProblemGroup[] = [
   },
   {
     id: 'ct-top-41-60',
-    title: 'Top 41–60（高频进阶）',
+    title: '41–60',
     problems: pickCodeTop([
       { rank: 41, id: '199', freq: 161 },
       { rank: 42, id: '22', freq: 154 },
@@ -1320,7 +1320,7 @@ export const CODETOP_GROUPS: ProblemGroup[] = [
   },
   {
     id: 'ct-top-61-80',
-    title: 'Top 61–80（高频巩固）',
+    title: '61–80',
     problems: pickCodeTop([
       { rank: 61, id: '394', freq: 103 },
       { rank: 62, id: 'offer22', freq: 103 },
@@ -1346,7 +1346,7 @@ export const CODETOP_GROUPS: ProblemGroup[] = [
   },
   {
     id: 'ct-top-81-100',
-    title: 'Top 81–100（冲刺补全）',
+    title: '81–100',
     problems: pickCodeTop([
       { rank: 81, id: '240', freq: 85 },
       { rank: 82, id: '662', freq: 84 },
@@ -1375,52 +1375,52 @@ export const CODETOP_GROUPS: ProblemGroup[] = [
 export const CARL_CHAPTERS: ProblemGroup[] = [
   {
     id: 'array',
-    title: '01. 数组',
+    title: '数组',
     problems: pickProblems(['704', '27', '977', '209', '59']),
   },
   {
     id: 'linked-list',
-    title: '02. 链表',
+    title: '链表',
     problems: pickProblems(['203', '707', '206', '24', '19', '160', '142']),
   },
   {
     id: 'hash-table',
-    title: '03. 哈希表',
+    title: '哈希表',
     problems: pickProblems(['242', '349', '202', '1', '454', '15', '18']),
   },
   {
     id: 'string',
-    title: '04. 字符串',
+    title: '字符串',
     problems: pickProblems(['344', '541', '151', '28', '459']),
   },
   {
     id: 'stack-queue',
-    title: '05. 栈与队列',
+    title: '栈与队列',
     problems: pickProblems(['232', '225', '20', '1047', '150', '239', '347']),
   },
   {
     id: 'binary-tree',
-    title: '06. 二叉树',
+    title: '二叉树',
     problems: pickProblems(['144', '94', '102', '226', '101', '104', '111', '222', '110', '98', '236']),
   },
   {
     id: 'backtracking',
-    title: '07. 回溯算法',
+    title: '回溯',
     problems: pickProblems(['77', '216', '17', '39', '40', '131', '78', '46', '51']),
   },
   {
     id: 'greedy',
-    title: '08. 贪心算法',
+    title: '贪心',
     problems: pickProblems(['455', '376', '53', '122', '55', '45', '56']),
   },
   {
     id: 'dp',
-    title: '09. 动态规划',
+    title: '动态规划',
     problems: pickProblems(['70', '62', '343', '416', '322', '198', '121', '300', '1143', '72']),
   },
   {
     id: 'monotonic-graph',
-    title: '10. 单调栈与图论',
+    title: '单调栈与图',
     problems: pickProblems(['739', '42', '84', '200', '695', '207']),
   },
 ]

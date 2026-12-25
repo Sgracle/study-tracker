@@ -3470,6 +3470,68 @@
   color: var(--text-muted);
 }
 
+.roadmap-clean-card {
+  gap: 12px;
+}
+
+.roadmap-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.roadmap-top-bar .track-switcher {
+  flex: 1;
+  max-width: 240px;
+}
+
+.search-icon-btn {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.search-icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.search-icon-btn:hover,
+.search-icon-btn-active {
+  background: var(--surface);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.roadmap-search-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.roadmap-pills {
+  margin-top: -2px;
+}
+
+.roadmap-list-wrap {
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .roadmap-top-bar .track-switcher {
+    max-width: none;
+  }
+}
+
 @media (max-width: 640px) {
   .stats-toggle-bar {
     padding: 9px 11px;
