@@ -11,6 +11,7 @@ import {
   getSoundEnabled,
   playCompleteFeedback,
   playSlashFeedback,
+  playTickFeedback,
   setSoundEnabled,
 } from '../utils/feedback'
 import {
@@ -488,6 +489,9 @@ export function FlashDrill({
               const next = !soundOn
               setSoundOn(next)
               setSoundEnabled(next)
+              if (next) {
+                playTickFeedback()
+              }
             }}
           >
             {soundOn ? '🔊' : '🔇'}

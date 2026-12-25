@@ -2,7 +2,11 @@ import { useState } from 'react'
 import { ALL_BAGU_TOPICS, ALL_CODETOP_PROBLEMS } from '../data/curriculum'
 import type { DailyLog, DailyLogDraft, ProgressMap } from '../types/dailyLog'
 import { computeCurrentStreak } from '../types/dailyLog'
-import { getSoundEnabled, setSoundEnabled } from '../utils/feedback'
+import {
+  getSoundEnabled,
+  playTickFeedback,
+  setSoundEnabled,
+} from '../utils/feedback'
 import { isProgressDue } from '../utils/spacedReview'
 import { StudyHeatmap } from './StudyHeatmap'
 
@@ -138,6 +142,9 @@ export function StatsBar({
     const next = !soundOn
     setSoundOn(next)
     setSoundEnabled(next)
+    if (next) {
+      playTickFeedback()
+    }
   }
 
   return (
