@@ -28,12 +28,14 @@ export interface ItemProgressRow {
   item_key: string
   category: ProgressCategory
   status: ProgressStatus
+  note?: string | null
   updated_at: string
 }
 
 export interface ProgressEntry {
   status: ProgressStatus
   updatedAt: string
+  note?: string
 }
 
 export type ProgressMap = Record<string, ProgressEntry>

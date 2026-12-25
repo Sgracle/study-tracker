@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { JAVA_BAGU_MODULES } from '../data/curriculum'
 import type { BaguTopic } from '../data/curriculum'
 import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
+import { ItemNoteInput } from './ItemNoteInput'
 
 interface BaguChecklistProps {
   draftTopicIds: string[]
@@ -9,6 +10,7 @@ interface BaguChecklistProps {
   updatingKey: string | null
   onUpdateStatus: (itemKey: string, nextStatus: ProgressStatus | null) => Promise<void>
   onAddTopicToDraft: (moduleTitle: string, topic: BaguTopic) => Promise<void>
+  onSaveNote: (itemKey: string, note: string) => Promise<void>
 }
 
 type StatusFilter = 'all' | 'todo' | 'done' | 'review'
@@ -19,6 +21,7 @@ export function BaguChecklist({
   updatingKey,
   onUpdateStatus,
   onAddTopicToDraft,
+  onSaveNote,
 }: BaguChecklistProps) {
   const [selectedModule, setSelectedModule] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -227,6 +230,11 @@ export function BaguChecklist({
                               <li key={index}>{point}</li>
                             ))}
                           </ul>
+                          <ItemNoteInput
+                            key={`${topic.key}:${progressMap[topic.key]?.note ?? ''}`}
+                            initialNote={progressMap[topic.key]?.note ?? ''}
+                            onSaveNote={(note) => onSaveNote(topic.key, note)}
+                          />
                         </div>
                       )}
                     </li>

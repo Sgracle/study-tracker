@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { loadProblemAnimation } from '../data/animations'
 import type { ProblemAnimation } from '../data/animations'
-import { CARL_CHAPTERS, CODETOP_GROUPS } from '../data/curriculum'
+import {
+  ALL_BAGU_TOPICS,
+  CARL_CHAPTERS,
+  CODETOP_GROUPS,
+} from '../data/curriculum'
 import type { AlgoProblem } from '../data/curriculum'
 import { loadSolutionDetail } from '../data/solutions'
 import type { SolutionDetail } from '../data/solutions'
@@ -15,23 +19,33 @@ import {
   isProgressDue,
 } from '../utils/spacedReview'
 import { AlgoVisualizer } from './AlgoVisualizer'
+import { CodeViewer } from './CodeViewer'
+import { ItemNoteInput } from './ItemNoteInput'
 
 interface CarlRoadmapProps {
   progressMap: ProgressMap
   updatingKey: string | null
+  todaySolvedIds: string[]
   onUpdateProblemStatus: (
     problem: AlgoProblem,
     nextStatus: ProgressStatus | null,
   ) => Promise<void>
+  onSaveNote: (itemKey: string, note: string) => Promise<void>
+  onJumpFlash: () => void
 }
 
 type TrackMode = 'codetop' | 'carl'
 type DetailTab = 'statement' | 'anim' | 'guide' | 'code'
 
+const TODAY_TARGET_COUNT = 3
+
 export function CarlRoadmap({
   progressMap,
   updatingKey,
+  todaySolvedIds,
   onUpdateProblemStatus,
+  onSaveNote,
+  onJumpFlash,
 }: CarlRoadmapProps) {
   const [trackMode, setTrackMode] = useState<TrackMode>('codetop')
   const [selectedGroup, setSelectedGroup] = useState<string>('all')
@@ -41,6 +55,7 @@ export function CarlRoadmap({
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({})
   const [detailTabs, setDetailTabs] = useState<Record<string, DetailTab>>({})
+  const [clozeKeys, setClozeKeys] = useState<Record<string, boolean>>({})
   const [statements, setStatements] = useState<Record<string, ProblemStatement>>({})
   const [solutions, setSolutions] = useState<Record<string, SolutionDetail>>({})
   const [animations, setAnimations] = useState<Record<string, ProblemAnimation>>({})
@@ -57,16 +72,56 @@ export function CarlRoadmap({
         getUpdatedTimestamp(progressMap[b.key]),
     )
 
+  // Build deterministic 3-problem daily focus queue: solved today -> due (up to 2) -> unseen high-freq
+  const todaySolvedSet = new Set(todaySolvedIds)
+  const todayQueue: AlgoProblem[] = []
+  const todayAdded = new Set<string>()
+  const pushToday = (p: AlgoProblem) => {
+    if (!todayAdded.has(p.key)) {
+      todayAdded.add(p.key)
+      todayQueue.push(p)
+    }
+  }
+  for (const p of allTrackProblems) {
+    if (todaySolvedSet.has(p.key)) pushToday(p)
+  }
+  let dueAdded = 0
+  for (const p of dueProblems) {
+    if (todayQueue.length >= TODAY_TARGET_COUNT || dueAdded >= 2) break
+    if (!todayAdded.has(p.key)) {
+      pushToday(p)
+      dueAdded += 1
+    }
+  }
+  for (const p of allTrackProblems) {
+    if (todayQueue.length >= TODAY_TARGET_COUNT) break
+    if (!progressMap[p.key] && !todayAdded.has(p.key)) {
+      pushToday(p)
+    }
+  }
+
+  const todayDoneCount = todayQueue.filter(
+    (p) =>
+      progressMap[p.key]?.status === 'done' &&
+      !isExpiredDone(progressMap[p.key], 'carl', nowMs),
+  ).length
+
+  const dueBaguCount = ALL_BAGU_TOPICS.filter((t) =>
+    isProgressDue(progressMap[t.key], 'bagu', nowMs),
+  ).length
+
   const normalizedKeyword = keyword.trim().toLowerCase()
   const activeGroupKey =
     selectedGroup === 'due' && dueProblems.length === 0 ? 'all' : selectedGroup
 
   const visibleGroups =
-    activeGroupKey === 'due'
-      ? [{ id: 'due', title: '待复习', problems: dueProblems }]
-      : groups.filter(
-          (group) => activeGroupKey === 'all' || group.id === activeGroupKey,
-        )
+    activeGroupKey === 'today'
+      ? [{ id: 'today', title: '今日聚焦', problems: todayQueue }]
+      : activeGroupKey === 'due'
+        ? [{ id: 'due', title: '待复习', problems: dueProblems }]
+        : groups.filter(
+            (group) => activeGroupKey === 'all' || group.id === activeGroupKey,
+          )
 
   function cycleProblemStatus(problem: AlgoProblem) {
     const entry = progressMap[problem.key]
@@ -196,6 +251,13 @@ export function CarlRoadmap({
       )}
 
       <div className="chapter-pills roadmap-pills" role="tablist" aria-label="范围筛选">
+        <button
+          type="button"
+          className={`pill pill-today ${activeGroupKey === 'today' ? 'pill-today-active' : ''}`}
+          onClick={() => setSelectedGroup('today')}
+        >
+          今日 {todayDoneCount}/{todayQueue.length}
+        </button>
         {dueProblems.length > 0 && (
           <button
             type="button"
@@ -350,6 +412,13 @@ export function CarlRoadmap({
                                 {formatRelativeAge(entry.updatedAt, nowMs)}
                               </span>
                             )}
+                            {entry?.note && (
+                              <span
+                                className="problem-note-dot"
+                                title={entry.note}
+                                aria-label="含个人备忘"
+                              />
+                            )}
                             <span className="problem-title-text">{displayTitle}</span>
                           </div>
 
@@ -467,20 +536,38 @@ export function CarlRoadmap({
                                 {status === 'review' ? '↻ 待复' : '待复'}
                               </button>
                               {activeDetailTab === 'code' && detail && (
-                                <button
-                                  type="button"
-                                  className="mini-btn"
-                                  onClick={() =>
-                                    void handleCopyCode(
-                                      problem.key,
-                                      detail.javaCode,
-                                    )
-                                  }
-                                >
-                                  {copiedKey === problem.key
-                                    ? '已复制 ✓'
-                                    : '复制'}
-                                </button>
+                                <>
+                                  <button
+                                    type="button"
+                                    className={`mini-btn ${
+                                      clozeKeys[problem.key]
+                                        ? 'mini-btn-explain-open'
+                                        : ''
+                                    }`}
+                                    onClick={() =>
+                                      setClozeKeys((prev) => ({
+                                        ...prev,
+                                        [problem.key]: !prev[problem.key],
+                                      }))
+                                    }
+                                  >
+                                    {clozeKeys[problem.key] ? '原码' : '挖空'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="mini-btn"
+                                    onClick={() =>
+                                      void handleCopyCode(
+                                        problem.key,
+                                        detail.javaCode,
+                                      )
+                                    }
+                                  >
+                                    {copiedKey === problem.key
+                                      ? '已复制 ✓'
+                                      : '复制'}
+                                  </button>
+                                </>
                               )}
                               <a
                                 href={`https://leetcode.cn/problems/${problem.slug}/`}
@@ -560,10 +647,18 @@ export function CarlRoadmap({
                               <p className="explain-meta">{problem.complexity}</p>
                             </div>
                           ) : (
-                            <pre className="code-block">
-                              <code>{detail.javaCode}</code>
-                            </pre>
+                            <CodeViewer
+                              key={`${problem.key}-${Boolean(clozeKeys[problem.key])}`}
+                              code={detail.javaCode}
+                              clozeMode={Boolean(clozeKeys[problem.key])}
+                            />
                           )}
+
+                          <ItemNoteInput
+                            key={`${problem.key}:${entry?.note ?? ''}`}
+                            initialNote={entry?.note ?? ''}
+                            onSaveNote={(note) => onSaveNote(problem.key, note)}
+                          />
                         </div>
                       )}
                     </li>
@@ -573,6 +668,19 @@ export function CarlRoadmap({
             </div>
           )
         })}
+
+        {activeGroupKey === 'today' && (
+          <button
+            type="button"
+            className="today-flash-bar"
+            onClick={onJumpFlash}
+          >
+            <span>
+              ⚡ 八股速刷{dueBaguCount > 0 ? ` · 待复 ${dueBaguCount}` : ' · 10 张'}
+            </span>
+            <span aria-hidden="true">→</span>
+          </button>
+        )}
       </div>
     </section>
   )

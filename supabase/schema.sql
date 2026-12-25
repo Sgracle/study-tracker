@@ -29,9 +29,13 @@ create table if not exists public.item_progress (
   item_key text not null,
   category text not null check (category in ('carl', 'bagu')),
   status text not null check (status in ('done', 'review')),
+  note text not null default '',
   updated_at timestamptz not null default now(),
   primary key (user_id, item_key)
 );
+
+alter table public.item_progress
+  add column if not exists note text not null default '';
 
 -- 3. Internship projects & interview defense tracking table
 create table if not exists public.projects (

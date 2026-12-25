@@ -56,6 +56,37 @@ function draftsEqual(a: DailyLogDraft, b: DailyLogDraft): boolean {
   )
 }
 
+function loadLocalNotes(userId: string): Record<string, string> {
+  try {
+    const raw = window.localStorage.getItem(`study-tracker:notes:${userId}`)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as unknown
+    if (parsed && typeof parsed === 'object') {
+      return parsed as Record<string, string>
+    }
+  } catch {
+    // Ignore storage read error
+  }
+  return {}
+}
+
+function saveLocalNote(userId: string, itemKey: string, note: string) {
+  try {
+    const current = loadLocalNotes(userId)
+    if (note.trim()) {
+      current[itemKey] = note.trim()
+    } else {
+      delete current[itemKey]
+    }
+    window.localStorage.setItem(
+      `study-tracker:notes:${userId}`,
+      JSON.stringify(current),
+    )
+  } catch {
+    // Ignore storage write error
+  }
+}
+
 interface DashboardProps {
   session: Session
 }
@@ -118,11 +149,15 @@ function Dashboard({ session }: DashboardProps) {
           text: `读取进度表提示：${formatSupabaseError(progressRes.error.message)}`,
         })
       } else {
+        const localNotes = loadLocalNotes(session.user.id)
         const nextMap: ProgressMap = {}
         for (const row of (progressRes.data ?? []) as ItemProgressRow[]) {
+          const cloudNote = typeof row.note === 'string' ? row.note : ''
+          const mergedNote = cloudNote || localNotes[row.item_key] || ''
           nextMap[row.item_key] = {
             status: row.status,
             updatedAt: row.updated_at,
+            note: mergedNote,
           }
         }
         setProgressMap(nextMap)
@@ -266,6 +301,7 @@ function Dashboard({ session }: DashboardProps) {
     }
 
     const nowIso = new Date().toISOString()
+    const existingNote = progressMap[itemKey]?.note ?? ''
     const { error } = await supabase.from('item_progress').upsert(
       {
         user_id: session.user.id,
@@ -288,9 +324,50 @@ function Dashboard({ session }: DashboardProps) {
 
     setProgressMap((prev) => ({
       ...prev,
-      [itemKey]: { status: nextStatus, updatedAt: nowIso },
+      [itemKey]: { status: nextStatus, updatedAt: nowIso, note: existingNote },
     }))
     setUpdatingProgressKey(null)
+  }
+
+  async function handleSaveItemNote(
+    itemKey: string,
+    category: ProgressCategory,
+    nextNote: string,
+  ) {
+    const trimmed = nextNote.trim()
+    saveLocalNote(session.user.id, itemKey, trimmed)
+
+    const existing = progressMap[itemKey]
+    const targetStatus: ProgressStatus = existing?.status ?? 'review'
+    const nowIso = existing?.updatedAt ?? new Date().toISOString()
+
+    setProgressMap((prev) => ({
+      ...prev,
+      [itemKey]: {
+        status: targetStatus,
+        updatedAt: nowIso,
+        note: trimmed,
+      },
+    }))
+
+    const { error } = await supabase.from('item_progress').upsert(
+      {
+        user_id: session.user.id,
+        item_key: itemKey,
+        category,
+        status: targetStatus,
+        note: trimmed,
+        updated_at: nowIso,
+      },
+      { onConflict: 'user_id,item_key' },
+    )
+
+    if (error && !error.message.includes('note')) {
+      setStatusMessage({
+        type: 'error',
+        text: `保存备忘失败：${formatSupabaseError(error.message)}`,
+      })
+    }
   }
 
   async function handleProblemStatusChange(
@@ -570,7 +647,10 @@ function Dashboard({ session }: DashboardProps) {
           <CarlRoadmap
             progressMap={progressMap}
             updatingKey={updatingProgressKey}
+            todaySolvedIds={draft.solved_problem_ids}
             onUpdateProblemStatus={handleProblemStatusChange}
+            onSaveNote={(key, note) => handleSaveItemNote(key, 'carl', note)}
+            onJumpFlash={() => handleTabChange('flash')}
           />
         </main>
       )}
@@ -583,6 +663,7 @@ function Dashboard({ session }: DashboardProps) {
             updatingKey={updatingProgressKey}
             onUpdateStatus={(key, next) => updateItemProgress(key, 'bagu', next)}
             onAddTopicToDraft={handleAddBaguToDraft}
+            onSaveNote={(key, note) => handleSaveItemNote(key, 'bagu', note)}
           />
         </main>
       )}
