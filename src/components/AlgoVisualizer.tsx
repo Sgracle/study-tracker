@@ -9,6 +9,7 @@ import type {
   StackAnimFrame,
   TreeAnimFrame,
 } from '../data/animations'
+import { playStepFeedback } from '../utils/feedback'
 
 interface AlgoVisualizerProps {
   animation: ProblemAnimation
@@ -611,12 +612,20 @@ export function AlgoVisualizer({
 
   function handleNextFrame() {
     if (totalFrames <= 1) return
+    playStepFeedback()
     setFrameIndex((prev) => (prev + 1) % totalFrames)
   }
 
   function handlePrevFrame() {
     if (totalFrames <= 1) return
+    playStepFeedback()
     setFrameIndex((prev) => (prev - 1 + totalFrames) % totalFrames)
+  }
+
+  function handleJumpFrame(idx: number) {
+    if (idx === safeIndex) return
+    playStepFeedback()
+    setFrameIndex(idx)
   }
 
   return (
@@ -669,7 +678,7 @@ export function AlgoVisualizer({
               type="button"
               aria-label={`跳至第 ${idx + 1} 帧`}
               className={`viz-dot ${idx === safeIndex ? 'viz-dot-active' : ''}`}
-              onClick={() => setFrameIndex(idx)}
+              onClick={() => handleJumpFrame(idx)}
             />
           ))}
         </div>

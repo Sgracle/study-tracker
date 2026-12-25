@@ -57,9 +57,13 @@ export function LoginForm() {
       return
     }
 
+    const redirectUrl = `${window.location.origin}${window.location.pathname}`
     const { data, error } = await supabase.auth.signUp({
       email: trimmedEmail,
       password,
+      options: {
+        emailRedirectTo: redirectUrl,
+      },
     })
 
     if (error) {

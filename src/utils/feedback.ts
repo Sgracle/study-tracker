@@ -101,6 +101,14 @@ function gentleHaptic(ms: number) {
   }
 }
 
+/** Subtle tactile click for stepping through algorithm visualizer frames */
+export function playStepFeedback(): void {
+  gentleHaptic(6)
+  playSequence([
+    { freq: 466.16, durationSec: 0.055, delaySec: 0, volume: 0.14, type: 'triangle' },
+  ])
+}
+
 /** Crisp subtle chime for marking a problem done or finishing cloze reveal */
 export function playTickFeedback(): void {
   gentleHaptic(10)
