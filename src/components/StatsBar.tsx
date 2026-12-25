@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ALL_BAGU_TOPICS, ALL_CODETOP_PROBLEMS } from '../data/curriculum'
 import type { DailyLog, DailyLogDraft, ProgressMap } from '../types/dailyLog'
 import { computeCurrentStreak } from '../types/dailyLog'
@@ -120,6 +120,32 @@ export function StatsBar({
   const [expanded, setExpanded] = useState(false)
   const [nowMs] = useState(() => Date.now())
   const [soundOn, setSoundOn] = useState(() => getSoundEnabled())
+  const containerRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!expanded) return
+    const startY = window.scrollY
+
+    function onScroll() {
+      if (Math.abs(window.scrollY - startY) > 12) {
+        setExpanded(false)
+      }
+    }
+
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node | null
+      if (containerRef.current && target && !containerRef.current.contains(target)) {
+        setExpanded(false)
+      }
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
+  }, [expanded])
 
   const totalDays = logs.length
   const totalProblems = logs.reduce((sum, item) => sum + item.problems_solved, 0)
@@ -156,7 +182,11 @@ export function StatsBar({
   }
 
   return (
-    <section className="stats-collapsible" aria-label="总体情况">
+    <section
+      ref={containerRef}
+      className="stats-collapsible"
+      aria-label="总体情况"
+    >
       <button
         type="button"
         className="stats-toggle-bar"

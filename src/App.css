@@ -4295,8 +4295,49 @@
 }
 
 .stats-expanded-wrap {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 35;
+  max-height: calc(100dvh - 132px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-glass);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-float);
   animation: drawerMaterialize 230ms var(--ease-drawer) both;
   transform-origin: top center;
+}
+
+@media (prefers-color-scheme: dark) {
+  .hm-l0 {
+    background: #2c2c2e;
+  }
+
+  .hm-l1 {
+    background: #1a3558;
+  }
+
+  .hm-l2 {
+    background: #1f4f8f;
+  }
+
+  .hm-l3 {
+    background: #1c6ad6;
+  }
+
+  .hm-l4 {
+    background: #0a84ff;
+  }
+
+  .hm-today {
+    box-shadow: inset 0 0 0 1.5px #f5f5f7;
+  }
 }
 
 .statement-box,
@@ -4651,6 +4692,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .stats-toggle-bar,
+  .stats-expanded-wrap,
   .mobile-bottom-nav,
   .mobile-bottom-nav-dark,
   .release-scrim {
@@ -4659,6 +4701,7 @@
   }
 
   .stats-toggle-bar,
+  .stats-expanded-wrap,
   .mobile-bottom-nav,
   .mobile-bottom-nav-dark {
     background: var(--surface) !important;
