@@ -630,6 +630,158 @@ export const JAVA_BAGU_MODULES: BaguModule[] = [
       },
     ],
   },
+  {
+    id: 'llm-core',
+    title: '大模型原理与工程',
+    topics: [
+      {
+        key: 'bagu:llm-transformer-attention',
+        title: 'Transformer 自注意力机制与 KV Cache 推理加速',
+        source: '大模型核心 · 架构与推理',
+        explanation: [
+          'Scaled Dot-Product Attention 计算 softmax(Q·K^T / √d_k)·V，除以 √d_k 用于抵消维度增大导致的点积方差膨胀，避免 Softmax 进入梯度趋零的饱和区；多头注意力在不同子空间并行捕获局部与长距依赖，现代 LLM 普遍采用 RoPE 旋转位置编码以保留相对位置信息并增强长度外推能力。',
+          '自回归推理分为 Prefill（并行处理全部 Prompt，计算密集，生成初始 KV Cache）与 Decode（逐 Token 生成，访存带宽密集）；缓存历史层级的 K/V 向量可将每步计算复杂度从 O(N^2) 降至 O(N)，工程中结合 GQA/MQA 与 PagedAttention（分页显存管理）压缩显存占用并消除碎片。',
+        ],
+        prompts: 'Attention 为什么要除以 √d_k？Prefill 与 Decode 阶段的硬件瓶颈差异是什么？KV Cache 为什么能加速推理？',
+      },
+      {
+        key: 'bagu:llm-decoding-sampling',
+        title: '解码采样策略（Temperature / Top-p / Top-k）与结构化输出',
+        source: '大模型核心 · 推理控制',
+        explanation: [
+          'Temperature 在 Softmax 前缩放 Logits（z_i / T）：低温（如 0.1~0.3）拉大高概率词优势、输出偏确定，高温平滑分布、增加多样性；Top-k 固定截断概率最高的 k 个候选词，Top-p（Nucleus Sampling）按累计概率阈值动态保留最小词集，能自适应分布陡峭或平缓的场景。',
+          '生产系统要求稳定 JSON 输出时，单靠 Prompt 约束仍可能格式漂移；工程上优先采用 Function Calling 或 Constrained Decoding（受限解码，基于 JSON Schema 编译出的有限状态机在每步采样前将非法 Token 掩码为 -∞），保证语法 100% 合规。',
+        ],
+        prompts: 'Temperature、Top-k 与 Top-p 各自如何影响生成分布？业务中如何保证大模型稳定输出合法 JSON？',
+      },
+      {
+        key: 'bagu:llm-sft-rlhf-lora',
+        title: '预训练、SFT、RLHF/DPO 对齐与 LoRA 参数高效微调',
+        source: '大模型核心 · 训练与微调',
+        explanation: [
+          '典型后训练路径：Pre-training（海量无监督 Next-Token 预测注入知识）→ SFT（指令微调激活对话与任务遵循）→ 偏好对齐；传统 RLHF 需独立训练 Reward Model 并运行 PPO（显存开销大、超参敏感），DPO 直接基于人工偏好对构造闭式对比损失，省去显式奖励模型与在线采样。',
+          'LoRA 冻结原权重 W_0，将权重更新量分解为两个低秩矩阵乘积 ΔW = B·A（秩 r 远小于隐藏维度 d），仅更新极少量参数且推理前可将 B·A 合并回 W_0 实现零额外延迟；QLoRA 叠加 4-bit NF4 量化与分页优化器进一步降低显存门槛。',
+        ],
+        prompts: 'SFT、RLHF 与 DPO 的核心区别是什么？LoRA 为什么能大幅降显存且不增加线上推理延迟？',
+      },
+      {
+        key: 'bagu:llm-rag-pipeline',
+        title: 'RAG 全链路架构：切片策略、混合检索与 Rerank 重排',
+        source: '大模型应用 · RAG 工程',
+        explanation: [
+          'RAG 通过“外部知识检索 + 上下文注入生成”解决私有知识缺失、时效滞后与幻觉问题。文档切分需权衡语义完整与召回精度：常见策略包括带 Overlap 的递归字符切分、标题/语义边界切分以及 Small-to-Big 父子文档索引（小块精准检索、返回大块补足上下文）。',
+          '单路向量检索对专有名词、错误码、精确型号敏感度不足；生产推荐多路混合检索（Dense 向量语义召回 + BM25 倒排关键词召回，使用 RRF 倒数排名融合），再由 Cross-Encoder Reranker 对 Top-K 候选与 Query 做深层交互精排后截断送入 LLM。',
+        ],
+        prompts: '为什么生产 RAG 普遍采用“向量 + BM25 混合检索 + Rerank”？父子文档索引解决什么问题？',
+      },
+      {
+        key: 'bagu:llm-rag-eval-opt',
+        title: 'RAG 效果调优与评测体系（幻觉治理 / RAGAS）',
+        source: '大模型应用 · 评测与治理',
+        explanation: [
+          '针对复杂或模糊提问，检索前可引入 Query 改写、多路查询扩展或 HyDE（先生成假设性答案再用其向量去检索文档），配合元数据过滤缩小候选集；生成阶段通过显式引用溯源（Citation）、低置信度拒答阈值与事实一致性校验降低幻觉。',
+          '评测需将“检不准”与“答不对”解耦：检索侧衡量 Recall@K、MRR、NDCG；生成侧常用 RAGAS 框架四指标——Context Precision、Context Recall（上下文质量）、Faithfulness（忠实度，检查是否脱离上下文编造）与 Answer Relevancy（回答相关性）。',
+        ],
+        prompts: 'RAG 回答出错时如何定位是检索阶段还是生成阶段的问题？RAGAS 的 Faithfulness 与 Context Recall 分别测什么？',
+      },
+      {
+        key: 'bagu:llm-inference-serving',
+        title: '大模型服务部署优化：Continuous Batching、Prefix Caching 与流式网关',
+        source: '大模型工程 · 推理与后端集成',
+        explanation: [
+          '传统 Static Batching 需等待同批最长请求结束导致 GPU 算力空转；Continuous Batching（迭代级批调度）在每个 Decode Step 动态接纳新请求并即时释放已结束序列，配合 Prefix Caching 复用高频系统提示词的 KV Cache，显著提升吞吐并降低首字延迟（TTFT）。',
+          'Java/后端接入大模型服务时，长文本生成应采用 SSE（Server-Sent Events）流式输出改善首包体验；网关层需实现按 Token 维度的令牌桶限流、超时熔断、主备模型降级与语义缓存（Semantic Cache）以控制延迟与调用成本。',
+        ],
+        prompts: 'Continuous Batching 与 Prefix Caching 如何提升推理吞吐？Java 后端接入 LLM 接口应设计哪些稳定性治理手段？',
+      },
+      {
+        key: 'bagu:llm-context-window',
+        title: '长上下文退化（Lost in the Middle）与上下文工程',
+        source: '大模型工程 · Context Engineering',
+        explanation: [
+          '上下文窗口扩大并不意味着可无节制塞入全文：一方面 Prefill 延迟与 KV Cache 显存随长度快速增长，另一方面研究表明模型存在“Lost in the Middle”现象——对上下文开头与结尾信息提取准确，而对中段关键信息的注意力显著衰减。',
+          '上下文工程（Context Engineering）强调按需注入最小充分信息：将高优先级指令、结构化约束与当前问题置于首尾高注意力区；将过时的工具原始输出压缩或外置，避免无关噪声稀释模型的指令遵循与推理能力。',
+        ],
+        prompts: '既然模型支持 128K/1M 长上下文，为什么工程上仍然需要 RAG 与上下文裁剪？什么是 Lost in the Middle？',
+      },
+    ],
+  },
+  {
+    id: 'llm-agent',
+    title: 'Agent 与记忆架构',
+    topics: [
+      {
+        key: 'bagu:agent-core-paradigms',
+        title: 'Agent 核心推理范式：ReAct、Plan-and-Execute 与 Reflection',
+        source: 'Agent 架构 · 规划与决策',
+        explanation: [
+          'LLM Agent 由大模型内核、规划（Planning）、记忆（Memory）与工具（Tools）四部分构成。ReAct 采用交替的 Thought → Action → Observation 循环，每步依据外部工具实时反馈动态推理，灵活度高但串行往返多、上下文随步数快速膨胀。',
+          'Plan-and-Execute 先由规划模块拆解全局子任务清单/DAG，再交由执行模块分步完成并按需 Re-plan，适合长链路任务并可并行子步骤；Reflection（如 Reflexion）引入自检或外部测试/校验器反馈，将失败教训注入下一轮迭代修正结果。',
+        ],
+        prompts: 'ReAct 与 Plan-and-Execute 分别适用于什么场景？如何避免 ReAct 陷入多轮工具调用死循环？',
+      },
+      {
+        key: 'bagu:agent-memory-taxonomy',
+        title: 'Agent 记忆体系分层：短期工作记忆与语义 / 情景 / 程序长期记忆',
+        source: 'Agent 记忆 · 认知分层',
+        explanation: [
+          '短期记忆（Short-Term / Working Memory）承载当前会话的即时对话与工具执行轨迹，直接映射到模型上下文窗口，受 Token 上限与会话生命周期约束；长期记忆（Long-Term Memory）持久化在外部数据库，用于跨会话保持连续性与个性化体验。',
+          '借鉴认知科学与 CoALA 架构，长期记忆通常分为三类：① 语义记忆（Semantic，用户画像、实体事实与偏好关系）；② 情景记忆（Episodic，过往完整任务轨迹与成败案例，供后续 Few-shot 经验检索）；③ 程序记忆（Procedural，持续优化的系统规则、SOP 与工具使用技能）。',
+        ],
+        prompts: 'Agent 的短期记忆与长期记忆有什么本质区别？语义记忆、情景记忆、程序记忆在工程里分别存什么？',
+      },
+      {
+        key: 'bagu:agent-memory-storage-retrieval',
+        title: 'Agent 长期记忆的抽取、冲突消解、遗忘衰减与混合检索',
+        source: 'Agent 记忆 · 存储与演进',
+        explanation: [
+          '高质量长期记忆并非把原始聊天记录全量塞入向量库，而是在对话节点或异步后台通过 LLM 抽取原子化事实/事件，并与已有相似记忆比对执行冲突消解（ADD / UPDATE / DELETE / NOOP，如 Mem0 架构），防止“偏好 A”与“偏好 B”并存导致决策矛盾。',
+          '记忆召回通常结合三维加权评分（Relevance 语义相关度 + Recency 时间指数衰减 + Importance 重要度评分），并结合多模态存储（Redis 存热状态 + 向量库语义召回 + 图谱/关系库维护实体关系与精确过滤）；定期执行低频记忆归档或衰减淘汰以防止记忆库污染。',
+        ],
+        prompts: '如果用户历史偏好发生变化，Agent 长期记忆如何避免召回过期矛盾信息？记忆检索如何平衡相关度与时效性？',
+      },
+      {
+        key: 'bagu:agent-short-term-compaction',
+        title: '长会话短期记忆治理：滚动摘要、上下文压缩与虚拟内存（MemGPT 思路）',
+        source: 'Agent 记忆 · 上下文治理',
+        explanation: [
+          '多轮复杂任务中，简单丢弃早期轮次的滑动窗口会丢失初始目标与约束；常用折中方案是 Summary Buffer——保留最近 K 轮原文，将更早历史滚动压缩为结构化摘要（显式保留用户目标、已确认结论、未决事项）。',
+          '进阶工程借鉴操作系统虚拟内存思路（如 MemGPT / Context Compaction）：将工具返回的大体量数据（长日志、文档、SQL 结果）外置存储，上下文仅保留摘要与句柄按需分页换入；触发压缩时强制保留当前任务状态机快照，确保长程执行不偏航。',
+        ],
+        prompts: 'Agent 跑了 30 轮工具调用后上下文快满了，应该怎么压缩而不丢失关键约束？MemGPT 的分层内存思路是什么？',
+      },
+      {
+        key: 'bagu:agent-tool-mcp',
+        title: 'Function Calling、MCP 协议与工具调用容错机制',
+        source: 'Agent 工程 · 工具与协议',
+        explanation: [
+          'Function Calling 由宿主将工具描述与 JSON Schema 注入请求，模型决定是否调用并输出结构化参数，宿主执行真实函数后再将结果作为 tool 消息回填模型；MCP（Model Context Protocol）进一步标准化了 Client-Server 通信协议，统一暴露 Tools、Resources、Prompts，解决多模型对接多工具的 M×N 重复适配问题。',
+          '生产级工具调用必须内置防护：入参强校验与错误回传自修复、读/写工具权限分离（资金/删改等高危操作强制 Human-in-the-Loop 确认）、接口幂等性、单次任务最大步数（Max Steps）与重复调用熔断。',
+        ],
+        prompts: 'MCP 相比传统 Function Calling 解决了什么工程痛点？高危写操作工具如何做安全隔离与防重入？',
+      },
+      {
+        key: 'bagu:agent-multi-agent',
+        title: 'Multi-Agent 协作拓扑、状态图编排与上下文隔离',
+        source: 'Agent 工程 · 多智能体编排',
+        explanation: [
+          'Multi-Agent 常见架构包括中心路由（Supervisor/Router 分配专职子 Agent）、流水线（规划 → 执行 → 评审）、控制权移交（Handoff）与并行分片聚合；基于显式状态图（如 LangGraph）的编排结合 Checkpoint 持久化，可支持长任务断点续跑、回溯与人工介入。',
+          '拆分子 Agent 最核心的工程价值在于“上下文隔离”：子 Agent 内部大量的检索试错轨迹被封装在局部上下文中，仅向上层返回精炼结论，防止主上下文被污染；但多智能体同步开销与排障成本更高，能以单 Agent + 清晰工具完成的任务应避免过度拆分。',
+        ],
+        prompts: '什么时候应该从单 Agent 演进到 Multi-Agent？Multi-Agent 在上下文隔离与通信一致性上有哪些权衡？',
+      },
+      {
+        key: 'bagu:agent-eval-safety',
+        title: 'Agent 轨迹评测、全链路可观测性与提示词注入防护',
+        source: 'Agent 工程 · 评测与安全',
+        explanation: [
+          'Agent 属于非确定性多步系统，评测不能只看最终回答，还需结合轨迹回放评估：端到端任务完成率、工具选择与参数准确率、平均执行步数、Token 成本与 P95 延迟；线上必须接入完整 Trace 追踪每一步 Prompt、思考链、工具入参/出参与耗时。',
+          '安全重点是防范间接提示词注入（Indirect Prompt Injection：外部网页、邮件或文档内嵌恶意指令诱导 Agent 调用敏感工具）；防线包括系统指令与外部数据边界隔离、最小权限沙箱执行、只读/写入分级审批与输出敏感信息审计。',
+        ],
+        prompts: '如何系统性地评测一个 Agent 的线上效果？什么是间接提示词注入，在工程上如何纵深防御？',
+      },
+    ],
+  },
 ]
 
 export const ALL_BAGU_TOPICS: BaguTopic[] = JAVA_BAGU_MODULES.flatMap(

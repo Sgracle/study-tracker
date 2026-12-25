@@ -88,7 +88,7 @@ export function StatsBar({
             </article>
 
             <article className="card stat-card">
-              <span className="stat-label">Java 八股</span>
+              <span className="stat-label">八股掌握</span>
               <strong className="stat-value">
                 {baguMasteredCount}
                 <span className="stat-total"> / {ALL_BAGU_TOPICS.length}</span>

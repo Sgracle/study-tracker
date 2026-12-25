@@ -53,7 +53,7 @@ export function BaguChecklist({
   return (
     <section className="card curriculum-card">
       <div className="section-head">
-        <h2>Java 八股</h2>
+        <h2>八股</h2>
         <button
           type="button"
           className="mini-btn"
