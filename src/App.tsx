@@ -425,22 +425,32 @@ function Dashboard({ session }: DashboardProps) {
     await supabase.auth.signOut()
   }
 
-  return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div>
-          <p className="eyebrow">JAVA INTERNSHIP PREP</p>
-          <h1>实习备考记录与题单追踪</h1>
-        </div>
-        <div className="topbar-right">
-          <span className="user-email">{session.user.email}</span>
-          <button type="button" className="btn btn-secondary" onClick={handleSignOut}>
-            退出登录
-          </button>
-        </div>
-      </header>
+  const isFlashMode = activeTab === 'flash'
 
-      <StatsBar logs={logs} progressMap={progressMap} />
+  return (
+    <div className={`app-shell ${isFlashMode ? 'app-shell-flash' : ''}`}>
+      {!isFlashMode && (
+        <>
+          <header className="topbar">
+            <div>
+              <p className="eyebrow">JAVA INTERNSHIP PREP</p>
+              <h1>实习备考记录与题单追踪</h1>
+            </div>
+            <div className="topbar-right">
+              <span className="user-email">{session.user.email}</span>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleSignOut}
+              >
+                退出登录
+              </button>
+            </div>
+          </header>
+
+          <StatsBar logs={logs} progressMap={progressMap} />
+        </>
+      )}
 
       <nav className="main-tabs" aria-label="功能视图切换">
         <button
@@ -453,17 +463,17 @@ function Dashboard({ session }: DashboardProps) {
         </button>
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'flash' ? 'tab-btn-active' : ''}`}
-          onClick={() => handleTabChange('flash')}
-        >
-          速刷模式
-        </button>
-        <button
-          type="button"
           className={`tab-btn ${activeTab === 'carl' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('carl')}
         >
           CodeTop 高频题单
+        </button>
+        <button
+          type="button"
+          className={`tab-btn tab-btn-flash ${activeTab === 'flash' ? 'tab-btn-flash-active' : ''}`}
+          onClick={() => handleTabChange('flash')}
+        >
+          ⚡ 速刷模式
         </button>
         <button
           type="button"
@@ -593,7 +603,10 @@ function Dashboard({ session }: DashboardProps) {
         </main>
       )}
 
-      <nav className="mobile-bottom-nav" aria-label="移动端底部导航">
+      <nav
+        className={`mobile-bottom-nav ${isFlashMode ? 'mobile-bottom-nav-dark' : ''}`}
+        aria-label="移动端底部导航"
+      >
         <button
           type="button"
           className={`mobile-nav-btn ${activeTab === 'daily' ? 'mobile-nav-btn-active' : ''}`}
@@ -610,19 +623,6 @@ function Dashboard({ session }: DashboardProps) {
 
         <button
           type="button"
-          className={`mobile-nav-btn ${activeTab === 'flash' ? 'mobile-nav-btn-active' : ''}`}
-          onClick={() => handleTabChange('flash')}
-        >
-          <span className="mobile-nav-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" />
-            </svg>
-          </span>
-          <span>速刷</span>
-        </button>
-
-        <button
-          type="button"
           className={`mobile-nav-btn ${activeTab === 'carl' ? 'mobile-nav-btn-active' : ''}`}
           onClick={() => handleTabChange('carl')}
         >
@@ -632,6 +632,19 @@ function Dashboard({ session }: DashboardProps) {
             </svg>
           </span>
           <span>题单</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-btn mobile-nav-center ${activeTab === 'flash' ? 'mobile-nav-center-active' : ''}`}
+          onClick={() => handleTabChange('flash')}
+        >
+          <span className="mobile-center-orb" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M13 2 3 14h8l-1 8 11-12h-8l0-8Z" />
+            </svg>
+          </span>
+          <span>速刷</span>
         </button>
 
         <button
