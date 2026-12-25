@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { BaguChecklist } from './components/BaguChecklist'
 import { CarlRoadmap } from './components/CarlRoadmap'
@@ -27,6 +27,12 @@ import {
   prefetchOfflineProblems,
   saveCloudSnapshot,
 } from './utils/offlineCache'
+import {
+  clearResumeRecord,
+  loadResumeRecord,
+  saveResumeRecord,
+} from './utils/resumeState'
+import type { ResumeRecord } from './utils/resumeState'
 import './App.css'
 
 type ActiveTab = 'daily' | 'flash' | 'carl' | 'bagu' | 'projects'
@@ -114,6 +120,10 @@ function Dashboard({ session }: DashboardProps) {
     getCachedProblemIds(),
   )
   const [refreshingCache, setRefreshingCache] = useState(false)
+  const [resumeRecord, setResumeRecord] = useState<ResumeRecord | null>(() =>
+    loadResumeRecord(),
+  )
+  const [resumeBaguKey, setResumeBaguKey] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [updatingProgressKey, setUpdatingProgressKey] = useState<string | null>(null)
@@ -551,10 +561,25 @@ function Dashboard({ session }: DashboardProps) {
     })
   }
 
-  function handleRecordRoundToDaily(slashedBagus: BaguTopic[]) {
+  function handleRecordRoundToDaily(
+    slashedBagus: BaguTopic[],
+    solvedAlgo?: AlgoProblem,
+  ) {
     setDraft((prev) => {
       const newTopicIds: string[] = []
       const appendedLines: string[] = []
+      const newProblemIds: string[] = []
+      let addedAlgoCount = 0
+
+      if (solvedAlgo && !prev.solved_problem_ids.includes(solvedAlgo.key)) {
+        newProblemIds.push(solvedAlgo.key)
+        addedAlgoCount = 1
+        const label =
+          solvedAlgo.lcNumber === 'offer22'
+            ? solvedAlgo.title
+            : `LC ${solvedAlgo.lcNumber}. ${solvedAlgo.title}`
+        appendedLines.push(`- [模拟一面·算法] ${label}`)
+      }
 
       for (const topic of slashedBagus) {
         if (!prev.studied_topic_ids.includes(topic.key)) {
@@ -571,11 +596,31 @@ function Dashboard({ session }: DashboardProps) {
 
       return {
         ...prev,
+        problems_solved: prev.problems_solved + addedAlgoCount,
+        solved_problem_ids: [...prev.solved_problem_ids, ...newProblemIds],
         studied_topic_ids: [...prev.studied_topic_ids, ...newTopicIds],
         study_content: nextContent,
       }
     })
   }
+
+  const handleRecordResume = useCallback(
+    (record: Omit<ResumeRecord, 'updatedAt'>) => {
+      saveResumeRecord(record)
+      setResumeRecord({ ...record, updatedAt: Date.now() })
+    },
+    [],
+  )
+
+  const handleDismissResume = useCallback(() => {
+    clearResumeRecord()
+    setResumeRecord(null)
+  }, [])
+
+  const handleResumeBagu = useCallback((topicKey: string) => {
+    setResumeBaguKey(topicKey)
+    setActiveTab('bagu')
+  }, [])
 
   function handleSelectHistory(log: DailyLog) {
     setStatusMessage(null)
@@ -761,10 +806,14 @@ function Dashboard({ session }: DashboardProps) {
             savingDaily={saving}
             isOffline={isOffline}
             cachedProblemIds={cachedProblemIds}
+            resumeRecord={resumeRecord}
             onProblemCached={() => setCachedProblemIds(getCachedProblemIds())}
             onUpdateProblemStatus={handleProblemStatusChange}
             onSaveNote={(key, note) => handleSaveItemNote(key, 'carl', note)}
             onSaveDaily={handleSave}
+            onRecordResume={handleRecordResume}
+            onDismissResume={handleDismissResume}
+            onResumeBagu={handleResumeBagu}
             onJumpFlash={() => handleTabChange('flash')}
           />
         </main>
@@ -773,12 +822,15 @@ function Dashboard({ session }: DashboardProps) {
       {activeTab === 'bagu' && (
         <main key="bagu" className="view-enter">
           <BaguChecklist
+            key={resumeBaguKey ?? 'bagu-default'}
             draftTopicIds={draft.studied_topic_ids}
             progressMap={progressMap}
             updatingKey={updatingProgressKey}
+            initialExpandKey={resumeBaguKey}
             onUpdateStatus={(key, next) => updateItemProgress(key, 'bagu', next)}
             onAddTopicToDraft={handleAddBaguToDraft}
             onSaveNote={(key, note) => handleSaveItemNote(key, 'bagu', note)}
+            onRecordResume={handleRecordResume}
           />
         </main>
       )}

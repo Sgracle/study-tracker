@@ -3,15 +3,18 @@ import { JAVA_BAGU_MODULES } from '../data/curriculum'
 import type { BaguTopic } from '../data/curriculum'
 import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
 import { playTickFeedback } from '../utils/feedback'
+import type { ResumeRecord } from '../utils/resumeState'
 import { ItemNoteInput } from './ItemNoteInput'
 
 interface BaguChecklistProps {
   draftTopicIds: string[]
   progressMap: ProgressMap
   updatingKey: string | null
+  initialExpandKey?: string | null
   onUpdateStatus: (itemKey: string, nextStatus: ProgressStatus | null) => Promise<void>
   onAddTopicToDraft: (moduleTitle: string, topic: BaguTopic) => Promise<void>
   onSaveNote: (itemKey: string, note: string) => Promise<void>
+  onRecordResume: (record: Omit<ResumeRecord, 'updatedAt'>) => void
 }
 
 type StatusFilter = 'all' | 'todo' | 'done' | 'review'
@@ -20,13 +23,17 @@ export function BaguChecklist({
   draftTopicIds,
   progressMap,
   updatingKey,
+  initialExpandKey,
   onUpdateStatus,
   onAddTopicToDraft,
   onSaveNote,
+  onRecordResume,
 }: BaguChecklistProps) {
   const [selectedModule, setSelectedModule] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({})
+  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>(() =>
+    initialExpandKey ? { [initialExpandKey]: true } : {},
+  )
   const [expandAll, setExpandAll] = useState(false)
 
   const visibleModules = JAVA_BAGU_MODULES.filter(
@@ -37,13 +44,21 @@ export function BaguChecklist({
     return expandAll || Boolean(expandedKeys[key])
   }
 
-  function toggleExplain(key: string) {
+  function toggleExplain(topic: BaguTopic) {
+    const currentlyOpen = isExpanded(topic.key)
+    if (!currentlyOpen) {
+      onRecordResume({
+        kind: 'bagu',
+        key: topic.key,
+        title: topic.title,
+      })
+    }
     if (expandAll) {
       setExpandAll(false)
-      setExpandedKeys({ [key]: false })
+      setExpandedKeys({ [topic.key]: false })
       return
     }
-    setExpandedKeys((prev) => ({ ...prev, [key]: !prev[key] }))
+    setExpandedKeys((prev) => ({ ...prev, [topic.key]: !prev[topic.key] }))
   }
 
   function handleToggleExpandAll() {
@@ -186,7 +201,7 @@ export function BaguChecklist({
                             className={`mini-btn ${
                               expanded ? 'mini-btn-explain-open' : ''
                             }`}
-                            onClick={() => toggleExplain(topic.key)}
+                            onClick={() => toggleExplain(topic)}
                           >
                             {expanded ? '收起' : '讲解'}
                           </button>

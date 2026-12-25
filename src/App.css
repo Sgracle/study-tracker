@@ -4483,6 +4483,287 @@
   border: 1px solid transparent;
 }
 
+.focus-launch-btn {
+  height: 34px;
+  padding: 0 11px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--primary-tint);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.focus-launch-btn:active {
+  transform: scale(0.95);
+}
+
+/* One-tap resume bar */
+.resume-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.resume-strip-btn {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 5px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resume-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+.resume-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resume-arrow {
+  font-size: 0.84rem;
+  color: var(--primary);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.resume-dismiss {
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+  font-size: 0.95rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Single-problem Focus Mode */
+.focus-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.focus-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.focus-progress-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.focus-counter {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.focus-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.focus-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.focus-nav-btn {
+  padding: 9px 13px;
+  font-size: 0.84rem;
+}
+
+.focus-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.focus-status-btn {
+  padding: 9px 11px;
+  font-size: 0.82rem;
+}
+
+.focus-btn-done {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border-color: rgba(52, 199, 89, 0.35);
+}
+
+.focus-btn-review {
+  background: rgba(255, 159, 10, 0.14);
+  color: #b25000;
+  border-color: rgba(255, 159, 10, 0.35);
+}
+
+/* FlashDrill / Mock Interview mode switch & timer */
+.pop-mode-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.06);
+  gap: 2px;
+}
+
+.pop-mode-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pop-mode-btn-active {
+  background: var(--surface);
+  opacity: 1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  .pop-mode-switch {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+.mock-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mock-track-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mock-timer {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.mock-timer-over {
+  background: rgba(217, 119, 6, 0.2);
+  color: #b45309;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mock-timer {
+    background: rgba(255, 255, 255, 0.09);
+  }
+  .mock-timer-over {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fbbf24;
+  }
+}
+
+.mock-card {
+  cursor: default;
+  min-height: 290px;
+}
+
+.mock-content-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mock-stmt-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mock-stmt-ex {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  opacity: 0.85;
+  word-break: break-word;
+}
+
+.mock-algo-reveal-head {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.mock-weak-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.mock-weak-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.04);
+  font-size: 0.84rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mock-weak-row {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
 .roadmap-search-input {
   border-radius: 12px;
   background: var(--surface-subtle);

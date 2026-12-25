@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { loadProblemAnimation } from '../data/animations'
 import type { ProblemAnimation } from '../data/animations'
 import { ALL_BAGU_TOPICS, CODETOP_GROUPS } from '../data/curriculum'
@@ -13,6 +13,7 @@ import {
   getCachedProblemBundle,
   saveCachedProblemBundle,
 } from '../utils/offlineCache'
+import type { ResumeRecord, ResumeTab } from '../utils/resumeState'
 import {
   formatRelativeAge,
   getUpdatedTimestamp,
@@ -22,6 +23,7 @@ import {
 import { AlgoVisualizer } from './AlgoVisualizer'
 import { CodeViewer } from './CodeViewer'
 import { ItemNoteInput } from './ItemNoteInput'
+import { ProblemFocusView } from './ProblemFocusView'
 
 interface CarlRoadmapProps {
   progressMap: ProgressMap
@@ -31,6 +33,7 @@ interface CarlRoadmapProps {
   savingDaily: boolean
   isOffline: boolean
   cachedProblemIds: string[]
+  resumeRecord: ResumeRecord | null
   onProblemCached: () => void
   onUpdateProblemStatus: (
     problem: AlgoProblem,
@@ -38,10 +41,13 @@ interface CarlRoadmapProps {
   ) => Promise<void>
   onSaveNote: (itemKey: string, note: string) => Promise<void>
   onSaveDaily: () => Promise<void>
+  onRecordResume: (record: Omit<ResumeRecord, 'updatedAt'>) => void
+  onDismissResume: () => void
+  onResumeBagu: (topicKey: string) => void
   onJumpFlash: () => void
 }
 
-type DetailTab = 'statement' | 'anim' | 'guide' | 'code'
+type DetailTab = ResumeTab
 
 const TODAY_TARGET_COUNT = 3
 
@@ -53,16 +59,25 @@ export function CarlRoadmap({
   savingDaily,
   isOffline,
   cachedProblemIds,
+  resumeRecord,
   onProblemCached,
   onUpdateProblemStatus,
   onSaveNote,
   onSaveDaily,
+  onRecordResume,
+  onDismissResume,
+  onResumeBagu,
   onJumpFlash,
 }: CarlRoadmapProps) {
   const [selectedGroup, setSelectedGroup] = useState<string>('all')
   const [searchOpen, setSearchOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [nowMs] = useState(() => Date.now())
+  const [focusState, setFocusState] = useState<{
+    queue: AlgoProblem[]
+    index: number
+    tab?: ResumeTab
+  } | null>(null)
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({})
   const [detailTabs, setDetailTabs] = useState<Record<string, DetailTab>>({})
@@ -160,67 +175,175 @@ export function CarlRoadmap({
     }
   }
 
-  async function ensureAssetsLoaded(lcNumber: string) {
-    let curStmt = statements[lcNumber] ?? null
-    let curSol = solutions[lcNumber] ?? null
-    let curAnim = animations[lcNumber] ?? null
+  const ensureAssetsLoaded = useCallback(
+    async (lcNumber: string) => {
+      let curStmt = statements[lcNumber] ?? null
+      let curSol = solutions[lcNumber] ?? null
+      let curAnim = animations[lcNumber] ?? null
 
-    // Hydrate immediately from local offline cache (0ms weak-network resilience)
-    if (!curStmt || !curSol || !curAnim) {
-      const cached = getCachedProblemBundle(lcNumber)
-      if (cached) {
-        if (!curStmt && cached.statement) {
-          curStmt = cached.statement
-          setStatements((prev) => ({ ...prev, [lcNumber]: cached.statement! }))
-        }
-        if (!curSol && cached.solution) {
-          curSol = cached.solution
-          setSolutions((prev) => ({ ...prev, [lcNumber]: cached.solution! }))
-        }
-        if (!curAnim && cached.animation) {
-          curAnim = cached.animation
-          setAnimations((prev) => ({ ...prev, [lcNumber]: cached.animation! }))
+      // Hydrate immediately from local offline cache (0ms weak-network resilience)
+      if (!curStmt || !curSol || !curAnim) {
+        const cached = getCachedProblemBundle(lcNumber)
+        if (cached) {
+          if (!curStmt && cached.statement) {
+            curStmt = cached.statement
+            setStatements((prev) => ({ ...prev, [lcNumber]: cached.statement! }))
+          }
+          if (!curSol && cached.solution) {
+            curSol = cached.solution
+            setSolutions((prev) => ({ ...prev, [lcNumber]: cached.solution! }))
+          }
+          if (!curAnim && cached.animation) {
+            curAnim = cached.animation
+            setAnimations((prev) => ({ ...prev, [lcNumber]: cached.animation! }))
+          }
         }
       }
-    }
 
-    const needStmt = !curStmt
-    const needSol = !curSol
-    const needAnim = !curAnim
-    if ((!needStmt && !needSol && !needAnim) || loadingKeys[lcNumber]) return
+      const needStmt = !curStmt
+      const needSol = !curSol
+      const needAnim = !curAnim
+      if ((!needStmt && !needSol && !needAnim) || loadingKeys[lcNumber]) return
 
-    setOfflineMissKeys((prev) => ({ ...prev, [lcNumber]: false }))
-    setLoadingKeys((prev) => ({ ...prev, [lcNumber]: true }))
-    try {
-      const [stmt, detail, anim] = await Promise.all([
-        needStmt ? loadProblemStatement(lcNumber) : Promise.resolve(curStmt),
-        needSol ? loadSolutionDetail(lcNumber) : Promise.resolve(curSol),
-        needAnim ? loadProblemAnimation(lcNumber) : Promise.resolve(curAnim),
-      ])
-      if (stmt) {
-        setStatements((prev) => ({ ...prev, [lcNumber]: stmt }))
+      setOfflineMissKeys((prev) => ({ ...prev, [lcNumber]: false }))
+      setLoadingKeys((prev) => ({ ...prev, [lcNumber]: true }))
+      try {
+        const [stmt, detail, anim] = await Promise.all([
+          needStmt ? loadProblemStatement(lcNumber) : Promise.resolve(curStmt),
+          needSol ? loadSolutionDetail(lcNumber) : Promise.resolve(curSol),
+          needAnim ? loadProblemAnimation(lcNumber) : Promise.resolve(curAnim),
+        ])
+        if (stmt) {
+          setStatements((prev) => ({ ...prev, [lcNumber]: stmt }))
+        }
+        if (detail) {
+          setSolutions((prev) => ({ ...prev, [lcNumber]: detail }))
+        }
+        if (anim) {
+          setAnimations((prev) => ({ ...prev, [lcNumber]: anim }))
+        }
+        saveCachedProblemBundle(lcNumber, stmt, detail, anim)
+        onProblemCached()
+      } catch {
+        setOfflineMissKeys((prev) => ({ ...prev, [lcNumber]: true }))
+      } finally {
+        setLoadingKeys((prev) => ({ ...prev, [lcNumber]: false }))
       }
-      if (detail) {
-        setSolutions((prev) => ({ ...prev, [lcNumber]: detail }))
-      }
-      if (anim) {
-        setAnimations((prev) => ({ ...prev, [lcNumber]: anim }))
-      }
-      saveCachedProblemBundle(lcNumber, stmt, detail, anim)
-      onProblemCached()
-    } catch {
-      setOfflineMissKeys((prev) => ({ ...prev, [lcNumber]: true }))
-    } finally {
-      setLoadingKeys((prev) => ({ ...prev, [lcNumber]: false }))
-    }
-  }
+    },
+    [animations, loadingKeys, onProblemCached, solutions, statements],
+  )
+
+  const recordProblemResume = useCallback(
+    (problem: AlgoProblem, tab: ResumeTab) => {
+      const label =
+        problem.lcNumber === 'offer22'
+          ? problem.title
+          : `LC ${problem.lcNumber}. ${problem.title}`
+      onRecordResume({
+        kind: 'carl',
+        key: problem.key,
+        lcNumber: problem.lcNumber,
+        title: label,
+        detailTab: tab,
+      })
+    },
+    [onRecordResume],
+  )
 
   async function handleToggleProblem(problem: AlgoProblem) {
     const nextOpen = !expandedKeys[problem.key]
     setExpandedKeys((prev) => ({ ...prev, [problem.key]: nextOpen }))
     if (nextOpen) {
+      recordProblemResume(problem, detailTabs[problem.key] ?? 'statement')
       await ensureAssetsLoaded(problem.lcNumber)
     }
+  }
+
+  function handleSelectDetailTab(problem: AlgoProblem, tab: DetailTab) {
+    setDetailTabs((prev) => ({ ...prev, [problem.key]: tab }))
+    recordProblemResume(problem, tab)
+  }
+
+  const currentVisibleProblems = visibleGroups.flatMap((group) =>
+    group.problems.filter((problem) => {
+      if (normalizedKeyword) {
+        const target =
+          `${problem.lcNumber} ${problem.title} ${problem.idea}`.toLowerCase()
+        if (!target.includes(normalizedKeyword)) return false
+      }
+      return true
+    }),
+  )
+
+  function openFocusOnProblem(problem?: AlgoProblem, tab?: ResumeTab) {
+    const queue =
+      currentVisibleProblems.length > 0
+        ? currentVisibleProblems
+        : allTrackProblems
+    if (queue.length === 0) return
+
+    let idx = 0
+    if (problem) {
+      const found = queue.findIndex((p) => p.key === problem.key)
+      if (found >= 0) {
+        idx = found
+      } else {
+        const allIdx = allTrackProblems.findIndex((p) => p.key === problem.key)
+        setFocusState({
+          queue: allTrackProblems,
+          index: Math.max(0, allIdx),
+          tab: tab ?? detailTabs[problem.key] ?? 'statement',
+        })
+        return
+      }
+    } else {
+      const firstUnfinished = queue.findIndex(
+        (p) =>
+          progressMap[p.key]?.status !== 'done' ||
+          isExpiredDone(progressMap[p.key], 'carl', nowMs),
+      )
+      idx = firstUnfinished >= 0 ? firstUnfinished : 0
+    }
+
+    setFocusState({
+      queue,
+      index: idx,
+      tab: tab ?? (problem ? detailTabs[problem.key] : 'statement'),
+    })
+  }
+
+  function handleResumeClick() {
+    if (!resumeRecord) return
+    if (resumeRecord.kind === 'bagu') {
+      onResumeBagu(resumeRecord.key)
+      return
+    }
+    const matched = allTrackProblems.find((p) => p.key === resumeRecord.key)
+    if (matched) {
+      openFocusOnProblem(matched, resumeRecord.detailTab ?? 'statement')
+    }
+  }
+
+  if (focusState) {
+    return (
+      <ProblemFocusView
+        queue={focusState.queue}
+        initialIndex={focusState.index}
+        initialTab={focusState.tab}
+        progressMap={progressMap}
+        updatingKey={updatingKey}
+        statements={statements}
+        solutions={solutions}
+        animations={animations}
+        loadingKeys={loadingKeys}
+        offlineMissKeys={offlineMissKeys}
+        onEnsureLoaded={ensureAssetsLoaded}
+        onUpdateStatus={onUpdateProblemStatus}
+        onSaveNote={onSaveNote}
+        onRecordResume={recordProblemResume}
+        onExit={() => setFocusState(null)}
+      />
+    )
   }
 
   async function handleCopyCode(problemKey: string, code: string) {
@@ -301,6 +424,16 @@ export function CarlRoadmap({
 
         <button
           type="button"
+          className="focus-launch-btn"
+          aria-label="进入单题专注连刷模式"
+          title="单题专注连刷"
+          onClick={() => openFocusOnProblem()}
+        >
+          专注
+        </button>
+
+        <button
+          type="button"
           className={`search-icon-btn ${searchOpen || keyword ? 'search-icon-btn-active' : ''}`}
           aria-label="搜索题目"
           aria-expanded={searchOpen || Boolean(keyword)}
@@ -338,6 +471,30 @@ export function CarlRoadmap({
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
         />
+      )}
+
+      {resumeRecord && !expandedKeys[resumeRecord.key] && (
+        <div className="resume-strip">
+          <button
+            type="button"
+            className="resume-strip-btn"
+            onClick={handleResumeClick}
+          >
+            <span className="resume-dot" aria-hidden="true" />
+            <span className="resume-text">继续 · {resumeRecord.title}</span>
+            <span className="resume-arrow" aria-hidden="true">
+              →
+            </span>
+          </button>
+          <button
+            type="button"
+            className="resume-dismiss"
+            aria-label="关闭继续学习提示"
+            onClick={onDismissResume}
+          >
+            ×
+          </button>
+        </div>
       )}
 
       <div className="chapter-groups roadmap-list-wrap">
@@ -480,73 +637,41 @@ export function CarlRoadmap({
                         <div className="solution-drawer">
                           <div className="solution-drawer-bar">
                             <div className="segmented study-tabs-4">
-                              <button
-                                type="button"
-                                className={`seg-btn ${
-                                  activeDetailTab === 'statement'
-                                    ? 'seg-btn-active'
-                                    : ''
-                                }`}
-                                onClick={() =>
-                                  setDetailTabs((prev) => ({
-                                    ...prev,
-                                    [problem.key]: 'statement',
-                                  }))
-                                }
-                              >
-                                题目
-                              </button>
-                              <button
-                                type="button"
-                                className={`seg-btn ${
-                                  activeDetailTab === 'anim'
-                                    ? 'seg-btn-active'
-                                    : ''
-                                }`}
-                                onClick={() =>
-                                  setDetailTabs((prev) => ({
-                                    ...prev,
-                                    [problem.key]: 'anim',
-                                  }))
-                                }
-                              >
-                                动图
-                              </button>
-                              <button
-                                type="button"
-                                className={`seg-btn ${
-                                  activeDetailTab === 'guide'
-                                    ? 'seg-btn-active'
-                                    : ''
-                                }`}
-                                onClick={() =>
-                                  setDetailTabs((prev) => ({
-                                    ...prev,
-                                    [problem.key]: 'guide',
-                                  }))
-                                }
-                              >
-                                精讲
-                              </button>
-                              <button
-                                type="button"
-                                className={`seg-btn ${
-                                  activeDetailTab === 'code'
-                                    ? 'seg-btn-active'
-                                    : ''
-                                }`}
-                                onClick={() =>
-                                  setDetailTabs((prev) => ({
-                                    ...prev,
-                                    [problem.key]: 'code',
-                                  }))
-                                }
-                              >
-                                Java
-                              </button>
+                              {(
+                                [
+                                  ['statement', '题目'],
+                                  ['anim', '动图'],
+                                  ['guide', '精讲'],
+                                  ['code', 'Java'],
+                                ] as const
+                              ).map(([tabId, label]) => (
+                                <button
+                                  key={tabId}
+                                  type="button"
+                                  className={`seg-btn ${
+                                    activeDetailTab === tabId
+                                      ? 'seg-btn-active'
+                                      : ''
+                                  }`}
+                                  onClick={() =>
+                                    handleSelectDetailTab(problem, tabId)
+                                  }
+                                >
+                                  {label}
+                                </button>
+                              ))}
                             </div>
 
                             <div className="drawer-util-actions">
+                              <button
+                                type="button"
+                                className="mini-btn"
+                                onClick={() =>
+                                  openFocusOnProblem(problem, activeDetailTab)
+                                }
+                              >
+                                专注
+                              </button>
                               <button
                                 type="button"
                                 disabled={busy}

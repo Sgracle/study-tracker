@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { JAVA_BAGU_MODULES } from '../data/curriculum'
-import type { BaguTopic } from '../data/curriculum'
+import type { AlgoProblem, BaguTopic } from '../data/curriculum'
 import type {
   ProgressCategory,
   ProgressMap,
@@ -19,6 +19,7 @@ import {
   isExpiredDone,
   isProgressDue,
 } from '../utils/spacedReview'
+import { MockInterview } from './MockInterview'
 
 interface FlashDrillProps {
   activeDate: string
@@ -29,8 +30,10 @@ interface FlashDrillProps {
     category: ProgressCategory,
     nextStatus: ProgressStatus | null,
   ) => Promise<void>
-  onRecordRoundToDaily: (slashedBagus: BaguTopic[]) => void
+  onRecordRoundToDaily: (slashedBagus: BaguTopic[], solvedAlgo?: AlgoProblem) => void
 }
+
+type DrillMode = 'flash' | 'mock'
 
 type BaguPoolMode =
   | 'all'
@@ -183,6 +186,7 @@ export function FlashDrill({
   onUpdateStatus,
   onRecordRoundToDaily,
 }: FlashDrillProps) {
+  const [drillMode, setDrillMode] = useState<DrillMode>('flash')
   const [pool, setPool] = useState<BaguPoolMode>('all')
   const [roundSize, setRoundSize] = useState<number>(15)
   const [unmasteredFirst, setUnmasteredFirst] = useState<boolean>(true)
@@ -471,11 +475,26 @@ export function FlashDrill({
     <section className="pop-stage">
       <header className="pop-hud">
         <div className="pop-hud-left">
-          <span className="pop-brand">⚡ 速刷</span>
-          {pool !== 'all' && (
+          <div className="pop-mode-switch" role="tablist" aria-label="速刷或模拟一面">
+            <button
+              type="button"
+              className={`pop-mode-btn ${drillMode === 'flash' ? 'pop-mode-btn-active' : ''}`}
+              onClick={() => setDrillMode('flash')}
+            >
+              ⚡ 速刷
+            </button>
+            <button
+              type="button"
+              className={`pop-mode-btn ${drillMode === 'mock' ? 'pop-mode-btn-active' : ''}`}
+              onClick={() => setDrillMode('mock')}
+            >
+              模拟一面
+            </button>
+          </div>
+          {drillMode === 'flash' && pool !== 'all' && (
             <span className="pop-pool-tag">{POOL_LABELS[pool]}</span>
           )}
-          {streak >= 2 && (
+          {drillMode === 'flash' && streak >= 2 && (
             <span className="pop-streak-badge">×{streak}</span>
           )}
         </div>
@@ -496,22 +515,37 @@ export function FlashDrill({
           >
             {soundOn ? '🔊' : '🔇'}
           </button>
-          <button
-            type="button"
-            className={`pop-hud-btn ${showSettings ? 'pop-hud-btn-active' : ''}`}
-            onClick={() => setShowSettings((prev) => !prev)}
-          >
-            {showSettings ? '收起' : '筛选'}
-          </button>
-          <button
-            type="button"
-            className="pop-hud-btn"
-            onClick={() => startNewRound(pool, roundSize, unmasteredFirst)}
-          >
-            换一批
-          </button>
+          {drillMode === 'flash' && (
+            <>
+              <button
+                type="button"
+                className={`pop-hud-btn ${showSettings ? 'pop-hud-btn-active' : ''}`}
+                onClick={() => setShowSettings((prev) => !prev)}
+              >
+                {showSettings ? '收起' : '筛选'}
+              </button>
+              <button
+                type="button"
+                className="pop-hud-btn"
+                onClick={() => startNewRound(pool, roundSize, unmasteredFirst)}
+              >
+                换一批
+              </button>
+            </>
+          )}
         </div>
       </header>
+
+      {drillMode === 'mock' ? (
+        <MockInterview
+          activeDate={activeDate}
+          progressMap={progressMap}
+          updatingKey={updatingKey}
+          onUpdateStatus={onUpdateStatus}
+          onRecordRoundToDaily={onRecordRoundToDaily}
+        />
+      ) : (
+        <>
 
       {showSettings && (
         <div className="pop-drawer">
@@ -774,6 +808,8 @@ export function FlashDrill({
             </div>
           </>
         )
+      )}
+        </>
       )}
     </section>
   )
