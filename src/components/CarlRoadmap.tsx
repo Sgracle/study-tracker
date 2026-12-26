@@ -22,6 +22,7 @@ import {
 } from '../utils/spacedReview'
 import { AlgoVisualizer } from './AlgoVisualizer'
 import { CodeViewer } from './CodeViewer'
+import { DsBasicsPanel } from './DsBasicsPanel'
 import { ItemNoteInput } from './ItemNoteInput'
 import { ProblemFocusView } from './ProblemFocusView'
 
@@ -324,6 +325,12 @@ export function CarlRoadmap({
     }
   }
 
+  function handleJumpFromBasics(lcNumber: string) {
+    const matched = allTrackProblems.find((p) => p.lcNumber === lcNumber)
+    if (!matched) return
+    openFocusOnProblem(matched, 'anim')
+  }
+
   if (focusState) {
     return (
       <ProblemFocusView
@@ -377,6 +384,13 @@ export function CarlRoadmap({
             onClick={() => setSelectedGroup('today')}
           >
             今日 {todayDoneCount}/{todayQueue.length}
+          </button>
+          <button
+            type="button"
+            className={`pill pill-basics ${activeGroupKey === 'basics' ? 'pill-basics-active' : ''}`}
+            onClick={() => setSelectedGroup('basics')}
+          >
+            基础
           </button>
           {dueProblems.length > 0 && (
             <button
@@ -497,7 +511,10 @@ export function CarlRoadmap({
         </div>
       )}
 
-      <div className="chapter-groups roadmap-list-wrap">
+      {activeGroupKey === 'basics' ? (
+        <DsBasicsPanel onJumpToProblem={handleJumpFromBasics} />
+      ) : (
+        <div className="chapter-groups roadmap-list-wrap">
         {visibleGroups.map((group) => {
           const filteredProblems = group.problems.filter((problem) => {
             if (normalizedKeyword) {
@@ -873,6 +890,7 @@ export function CarlRoadmap({
           </div>
         )}
       </div>
+      )}
     </section>
   )
 }

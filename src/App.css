@@ -5074,3 +5074,294 @@
     background: var(--surface) !important;
   }
 }
+
+/* ===== Code-Synced Atomic Stepper Strip (.viz-code-sync) ===== */
+.viz-code-sync {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.viz-code-line {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text);
+  font-weight: 550;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.viz-delta-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  background: rgba(29, 107, 60, 0.1);
+  color: #185c34;
+  max-width: 100%;
+  word-break: break-word;
+}
+
+@media (prefers-color-scheme: dark) {
+  .viz-code-sync {
+    background: #141922;
+    border-color: rgba(255, 255, 255, 0.09);
+    border-left-color: #3f9eff;
+  }
+
+  .viz-code-line {
+    color: #e8eef5;
+  }
+
+  .viz-delta-chip {
+    background: rgba(137, 176, 152, 0.16);
+    color: #a6d6b8;
+  }
+}
+
+/* ===== Data Structure Basics Visual Library (基础) ===== */
+.pill-basics {
+  border-color: rgba(94, 92, 230, 0.3);
+  color: #4846b8;
+  background: rgba(94, 92, 230, 0.08);
+}
+
+.pill-basics-active {
+  background: #4f4dc4;
+  border-color: #4f4dc4;
+  color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pill-basics {
+    border-color: rgba(140, 138, 255, 0.32);
+    color: #b4b2ff;
+    background: rgba(140, 138, 255, 0.12);
+  }
+
+  .pill-basics-active {
+    background: #5e5ce6;
+    border-color: #5e5ce6;
+    color: #ffffff;
+  }
+}
+
+.ds-basics-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ds-basics-intro {
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ds-basics-intro-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ds-basics-kicker {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ds-basics-count {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-basics-summary {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.ds-cat-pills {
+  padding-bottom: 2px;
+}
+
+.ds-op-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ds-op-card {
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.ds-op-card-open {
+  border-color: var(--primary);
+  box-shadow: 0 2px 12px rgba(0, 113, 236, 0.08);
+}
+
+.ds-op-trigger {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-op-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ds-op-cat-tag {
+  font-size: 0.7rem;
+  font-weight: 650;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.ds-op-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.ds-op-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ds-op-complex {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ds-op-body {
+  padding: 0 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 9px;
+  min-width: 0;
+}
+
+.ds-op-takeaway {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text);
+  padding: 6px 9px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+.ds-related-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.ds-related-label {
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.ds-related-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ds-lc-chip {
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--primary-tint);
+  color: var(--primary-text);
+  border-radius: 999px;
+  padding: 5px 11px;
+  min-height: 30px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.ds-lc-chip::before {
+  content: '';
+  position: absolute;
+  inset: -7px -4px;
+}
+
+.ds-lc-chip:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 640px) {
+  .ds-op-trigger {
+    padding: 9px 10px;
+  }
+
+  .ds-op-complex {
+    display: none;
+  }
+
+  .ds-op-body {
+    padding: 8px 8px 10px;
+  }
+}

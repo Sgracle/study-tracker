@@ -8,7 +8,7 @@ import type { ProblemStatement } from '../data/statements'
 import type { DailyLog, ProgressMap } from '../types/dailyLog'
 import { getUpdatedTimestamp, isProgressDue } from './spacedReview'
 
-const PROBLEM_CACHE_KEY = 'study-tracker:offline-problems-v1'
+const PROBLEM_CACHE_KEY = 'study-tracker:offline-problems-v2'
 const CLOUD_SNAPSHOT_PREFIX = 'study-tracker:cloud-snapshot:'
 
 export const OFFLINE_PREFETCH_TARGET = 10

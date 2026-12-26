@@ -4,6 +4,7 @@ export type {
   AnimFrame,
   AnimationRecord,
   ArrayAnimFrame,
+  BaseAnimFrame,
   GraphAnimFrame,
   GridAnimFrame,
   LinkedListAnimFrame,

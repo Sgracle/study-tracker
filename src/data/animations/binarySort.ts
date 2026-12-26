@@ -2,11 +2,13 @@ import type { AnimationRecord } from './types'
 
 export const BINARY_SORT_ANIMATIONS: AnimationRecord = {
   '912': {
-    example: 'nums = [3, 5, 1, 3, 2], pivot = 3',
+    example: 'nums = [3, 4, 1, 5, 2], pivot = 3（三路快排）',
     frames: [
       {
         kind: 'array',
-        values: [3, 5, 1, 3, 2],
+        codeLine: 'int pivot = nums[pivotIndex]; // pivot = 3\nint lt = left, gt = right, i = left;',
+        delta: 'pivot = 3, lt = 0, i = 0, gt = 4',
+        values: [3, 4, 1, 5, 2],
         window: [0, 4],
         pointers: [
           { index: 0, label: 'lt', color: 'lime' },
@@ -14,13 +16,15 @@ export const BINARY_SORT_ANIMATIONS: AnimationRecord = {
           { index: 4, label: 'gt', color: 'pink' },
         ],
         highlights: [{ index: 0, tone: 'active' }],
-        aux: ['pivot = 3', '待扫描 [i, gt] = [0, 4]', 'nums[0] = 3 == pivot → i++'],
+        aux: ['pivot = 3', '待扫描 [i, gt] = [0, 4]', '[left, lt-1] < 3, [gt+1, right] > 3'],
         caption:
-          '初始化三路指针 lt=0、i=0、gt=4 并选定基准 pivot=3；nums[0]==3 直接纳入等于区，扫描指针 i 右移至 1。',
+          '对闭区间 [0, 4] 选定基准值 pivot = 3，初始化三路划分指针 lt = 0、i = 0、gt = 4，待扫描区域覆盖整个数组。',
       },
       {
         kind: 'array',
-        values: [3, 5, 1, 3, 2],
+        codeLine: 'else { // nums[0] = 3 == pivot\n  i++; }',
+        delta: 'i: 0 → 1, 等于区: ∅ → [0, 0]',
+        values: [3, 4, 1, 5, 2],
         window: [1, 4],
         pointers: [
           { index: 0, label: 'lt', color: 'lime' },
@@ -28,16 +32,18 @@ export const BINARY_SORT_ANIMATIONS: AnimationRecord = {
           { index: 4, label: 'gt', color: 'pink' },
         ],
         highlights: [
+          { index: 0, tone: 'done' },
           { index: 1, tone: 'active' },
-          { index: 4, tone: 'warn' },
         ],
-        aux: ['pivot = 3', 'nums[1] = 5 > 3', 'swap(1, 4), gt--, i 不动'],
+        aux: ['pivot = 3', '等于区 [0, 0] = [3]', '待扫描 [1, 4]'],
         caption:
-          'nums[1]=5 严格大于 pivot，与 nums[gt]=2 交换后将 gt 左移至 3；换入元素尚未检查，i 保持在 1。',
+          '检验 nums[0] = 3 == pivot，无需交换直接纳入等于区 [lt, i - 1]，扫描指针 i 递增至 1。',
       },
       {
         kind: 'array',
-        values: [3, 2, 1, 3, 5],
+        codeLine: 'else if (nums[i] > pivot) { // 4 > 3\n  swap(nums, 1, 4); gt--; }',
+        delta: 'swap(1,4): 4↔2, gt: 4 → 3, i 保持 1',
+        values: [3, 2, 1, 5, 4],
         window: [1, 3],
         pointers: [
           { index: 0, label: 'lt', color: 'lime' },
@@ -45,16 +51,39 @@ export const BINARY_SORT_ANIMATIONS: AnimationRecord = {
           { index: 3, label: 'gt', color: 'pink' },
         ],
         highlights: [
-          { index: 1, tone: 'active' },
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'warn' },
           { index: 4, tone: 'muted' },
         ],
-        aux: ['大于区 [4, 4] = [5]', 'nums[1]=2 < 3, nums[2]=1 < 3', '依次换入小于区 → lt=2, i=3'],
+        aux: ['大于区 [4, 4] = [4]', '换入 nums[1] = 2 未检查', 'i 不递增，仍指向 1'],
         caption:
-          '下标 4 已归入大于区；随后 nums[1]=2 与 nums[2]=1 均严格小于 3，依次与 lt 交换并推进至 lt=2、i=3。',
+          'nums[1] = 4 严格大于 pivot，与 nums[4] = 2 交换并令 gt 递减至 3；换入的 2 尚未检验，扫描指针 i 保持在 1。',
       },
       {
         kind: 'array',
-        values: [2, 1, 3, 3, 5],
+        codeLine: 'if (nums[i] < pivot) { // 2 < 3\n  swap(nums, 0, 1); lt++; i++; }',
+        delta: 'swap(0,1): 3↔2, lt: 0 → 1, i: 1 → 2',
+        values: [2, 3, 1, 5, 4],
+        window: [2, 3],
+        pointers: [
+          { index: 1, label: 'lt', color: 'lime' },
+          { index: 2, label: 'i', color: 'cyan' },
+          { index: 3, label: 'gt', color: 'pink' },
+        ],
+        highlights: [
+          { index: 0, tone: 'active' },
+          { index: 1, tone: 'done' },
+          { index: 4, tone: 'muted' },
+        ],
+        aux: ['小于区 [0, 0] = [2]', '等于区 [1, 1] = [3]', '待扫描 [2, 3] = [1, 5]'],
+        caption:
+          '检验换入的 nums[1] = 2 < 3，与 nums[lt = 0] = 3 交换以扩充小于区，随后 lt 与 i 同步右移至 1、2。',
+      },
+      {
+        kind: 'array',
+        codeLine: 'if (nums[i] < pivot) { // 1 < 3\n  swap(nums, 1, 2); lt++; i++; }',
+        delta: 'swap(1,2): 3↔1, lt: 1 → 2, i: 2 → 3',
+        values: [2, 1, 3, 5, 4],
         window: [3, 3],
         pointers: [
           { index: 2, label: 'lt', color: 'lime' },
@@ -62,29 +91,113 @@ export const BINARY_SORT_ANIMATIONS: AnimationRecord = {
           { index: 3, label: 'gt', color: 'pink' },
         ],
         highlights: [
-          { index: 3, tone: 'active' },
+          { index: 0, tone: 'active' },
+          { index: 1, tone: 'active' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'warn' },
           { index: 4, tone: 'muted' },
         ],
-        aux: ['小于区 [0, 1]', '等于区 [2, 2]', 'nums[3] = 3 == pivot → i=4 > gt'],
+        aux: ['小于区 [0, 1] = [2, 1]', '等于区 [2, 2] = [3]', '待扫描收敛至 [3, 3]'],
         caption:
-          '待扫描闭区间收敛至 [3, 3]；nums[3]==3 纳入等于区后 i 递增至 4 超过 gt=3，本轮三路划分终止。',
+          'nums[2] = 1 < 3，与 nums[lt = 1] = 3 交换并推进 lt = 2、i = 3，待扫描闭区间收敛至单点 [3, 3]。',
       },
       {
         kind: 'array',
-        values: [2, 1, 3, 3, 5],
-        window: [0, 1],
+        codeLine: 'else if (nums[i] > pivot) { // 5 > 3\n  swap(nums, 3, 3); gt--; } // i(3) > gt(2)',
+        delta: 'gt: 3 → 2, i = 3 > gt ⇒ while 终止',
+        values: [2, 1, 3, 5, 4],
+        window: [2, 2],
         pointers: [
-          { index: 2, label: 'lt', color: 'lime' },
-          { index: 3, label: 'gt', color: 'pink' },
+          { index: 2, label: 'lt/gt', color: 'lime' },
+          { index: 3, label: 'i', color: 'cyan' },
         ],
         highlights: [
           { index: 2, tone: 'done' },
-          { index: 3, tone: 'done' },
+          { index: 3, tone: 'muted' },
           { index: 4, tone: 'muted' },
         ],
-        aux: ['等于区 [2, 3] 已归位', '右区间 [4, 4] 单元素有序', '仅递归左区间 [0, 1]'],
+        aux: ['nums[3] = 5 > 3 归入大于区', 'i = 3 > gt = 2 退出循环', '大于区 [3, 4] = [5, 4]'],
         caption:
-          '等于区 [2, 3] 已处于最终位置且不参与递归，右区间 [4, 4] 仅含单元素，后续只需递归排序左闭区间 [0, 1]。',
+          'nums[3] = 5 > 3，归入大于区后 gt 递减至 2，此时 i = 3 > gt = 2 打破循环条件，本轮三路划分结束。',
+      },
+      {
+        kind: 'array',
+        codeLine: 'quickSort(nums, left, lt - 1); // [0, 1]\nquickSort(nums, gt + 1, right); // [3, 4]',
+        delta: 'pivot 3 固定于下标 2；分治 [0,1] 与 [3,4]',
+        values: [2, 1, 3, 5, 4],
+        window: [2, 2],
+        pointers: [
+          { index: 2, label: 'pivot=3', color: 'yellow' },
+        ],
+        highlights: [
+          { index: 0, tone: 'active' },
+          { index: 1, tone: 'active' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'warn' },
+          { index: 4, tone: 'warn' },
+        ],
+        aux: ['左区间 [0, 1] = [2, 1] < 3', '等于区 [2, 2] = [3] 已归位', '右区间 [3, 4] = [5, 4] > 3'],
+        caption:
+          '等于区 [2, 2]（值 3）已处于最终排序位置且不再参与递归，随后分别递归排序左闭区间 [0, 1] 与右闭区间 [3, 4]。',
+      },
+      {
+        kind: 'array',
+        codeLine: 'quickSort(nums, 0, 1); // pivot = 2\n// nums[1] = 1 < 2 ⇒ swap(nums, 0, 1)',
+        delta: 'swap(0,1): 2↔1, 左子区间 [0,1] 有序',
+        values: [1, 2, 3, 5, 4],
+        window: [0, 1],
+        pointers: [
+          { index: 0, label: 'left', color: 'lime' },
+          { index: 1, label: 'right', color: 'pink' },
+        ],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'warn' },
+          { index: 4, tone: 'warn' },
+        ],
+        aux: ['递归左半 [0, 1]', '2 与 1 交换得 [1, 2]', '前缀 [0, 2] 已有序'],
+        caption:
+          '递归处理左闭区间 [0, 1]（取 pivot = 2）：将小于基准的 1 换至下标 0，得到有序子数组 [1, 2]。',
+      },
+      {
+        kind: 'array',
+        codeLine: 'quickSort(nums, 3, 4); // pivot = 4\n// nums[3] = 5 > 4 ⇒ swap(nums, 3, 4)',
+        delta: 'swap(3,4): 5↔4, 右子区间 [3,4] 有序',
+        values: [1, 2, 3, 4, 5],
+        window: [3, 4],
+        pointers: [
+          { index: 3, label: 'left', color: 'lime' },
+          { index: 4, label: 'right', color: 'pink' },
+        ],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+        ],
+        aux: ['递归右半 [3, 4]', '5 与 4 交换得 [4, 5]', '所有子区间均有序'],
+        caption:
+          '递归处理右闭区间 [3, 4]（取 pivot = 4）：nums[3] = 5 > 4 与 nums[4] = 4 交换，得到有序子数组 [4, 5]。',
+      },
+      {
+        kind: 'array',
+        codeLine: 'if (left >= right) return;\nreturn nums; // [1, 2, 3, 4, 5]',
+        delta: '全部递归层返回 ⇒ [1, 2, 3, 4, 5]',
+        values: [1, 2, 3, 4, 5],
+        window: [0, 4],
+        highlights: [
+          { index: 0, tone: 'done' },
+          { index: 1, tone: 'done' },
+          { index: 2, tone: 'done' },
+          { index: 3, tone: 'done' },
+          { index: 4, tone: 'done' },
+        ],
+        aux: ['原地排序完成', '期望时间 O(n log n)', '结果: [1, 2, 3, 4, 5]'],
+        caption:
+          '所有子区间均缩减至长度不超过 1 并触达终止条件 left >= right，原地排序结束并返回升序数组 [1, 2, 3, 4, 5]。',
       },
     ],
   },

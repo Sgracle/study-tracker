@@ -654,6 +654,21 @@ export function AlgoVisualizer({
         </div>
       </button>
 
+      {(currentFrame.codeLine || currentFrame.delta) && (
+        <div
+          key={`sync-${safeIndex}`}
+          className="viz-code-sync viz-caption-fade"
+          aria-live="polite"
+        >
+          {currentFrame.codeLine && (
+            <code className="viz-code-line">{currentFrame.codeLine}</code>
+          )}
+          {currentFrame.delta && (
+            <span className="viz-delta-chip">Δ {currentFrame.delta}</span>
+          )}
+        </div>
+      )}
+
       <p key={safeIndex} className="viz-caption viz-caption-fade">
         <span className="viz-step-pill">
           {safeIndex + 1}/{totalFrames}
