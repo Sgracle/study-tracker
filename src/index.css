@@ -1,22 +1,28 @@
 :root {
-  --bg: #f5f5f7;
+  /* Apple HIG semantic colors — WCAG AA verified (>= 4.5:1) via apple-design-skill/scripts/contrast.mjs */
+  --bg: #f2f2f7;
   --surface: #ffffff;
   --surface-subtle: #f2f2f7;
-  --surface-glass: rgba(255, 255, 255, 0.78);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --text: #1d1d1f;
-  --text-muted: #6e6e73;
-  --border: rgba(0, 0, 0, 0.08);
-  --primary: #0071e3;
-  --primary-hover: #0077ed;
-  --primary-tint: rgba(0, 113, 227, 0.1);
-  --danger: #ff3b30;
+  --surface-glass: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-highlight: rgba(255, 255, 255, 0.78);
+  --text: #000000;
+  --text-muted: rgba(60, 60, 67, 0.73);
+  --border: rgba(60, 60, 67, 0.14);
+  --separator: rgba(60, 60, 67, 0.24);
+  --segment-track: rgba(118, 118, 128, 0.12);
+  --segment-selected: #ffffff;
+  --primary: #0071ec;
+  --primary-hover: #0062ce;
+  --primary-text: #0062ce;
+  --primary-tint: rgba(0, 113, 236, 0.1);
+  --danger: #de332a;
   --success-bg: rgba(52, 199, 89, 0.12);
-  --success-text: #248a3d;
-  --error-bg: rgba(255, 59, 48, 0.1);
-  --error-text: #d70015;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 24px rgba(0, 0, 0, 0.04);
-  --shadow-float: 0 10px 36px rgba(0, 0, 0, 0.09), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --success-text: #1c7c35;
+  --error-bg: rgba(222, 51, 42, 0.1);
+  --error-text: #c2251d;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.03);
+  --shadow-float: 0 10px 36px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
 
   /* Emil Kowalski / Apple motion curve tokens */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -50,6 +56,7 @@
   color-scheme: light dark;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -57,21 +64,42 @@
     --bg: #000000;
     --surface: #1c1c1e;
     --surface-subtle: #2c2c2e;
-    --surface-glass: rgba(28, 28, 30, 0.78);
-    --glass-border: rgba(255, 255, 255, 0.12);
-    --text: #f5f5f7;
-    --text-muted: #98989d;
-    --border: rgba(255, 255, 255, 0.1);
-    --primary: #0a84ff;
-    --primary-hover: #409cff;
-    --primary-tint: rgba(10, 132, 255, 0.18);
-    --danger: #ff453a;
+    --surface-glass: rgba(30, 30, 32, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-highlight: rgba(255, 255, 255, 0.14);
+    --text: #ffffff;
+    --text-muted: rgba(235, 235, 245, 0.72);
+    --border: rgba(84, 84, 88, 0.42);
+    --separator: rgba(84, 84, 88, 0.56);
+    --segment-track: rgba(118, 118, 128, 0.24);
+    --segment-selected: #3a3a3c;
+    --primary: #0974df;
+    --primary-hover: #0a84ff;
+    --primary-text: #3f9eff;
+    --primary-tint: rgba(63, 158, 255, 0.16);
+    --danger: #d83b31;
     --success-bg: rgba(48, 209, 88, 0.16);
     --success-text: #30d158;
     --error-bg: rgba(255, 69, 58, 0.16);
     --error-text: #ff6961;
     --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
     --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.55);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --text-muted: rgba(60, 60, 67, 0.85);
+    --border: rgba(60, 60, 67, 0.45);
+    --separator: rgba(60, 60, 67, 0.65);
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --text-muted: rgba(235, 235, 245, 0.86);
+    --border: rgba(235, 235, 245, 0.32);
+    --separator: rgba(235, 235, 245, 0.45);
   }
 }
 
@@ -136,6 +164,12 @@ textarea,
 select {
   font: inherit;
   color: inherit;
+}
+
+/* Apple HIG keyboard focus ring (accessibility.md) */
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* Native touch ergonomics: eliminate 300ms delay & accidental text selection on controls */

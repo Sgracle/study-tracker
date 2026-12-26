@@ -4294,6 +4294,7 @@
   }
 }
 
+/* Solid elevated Apple popover — avoids stacking Liquid Glass on Liquid Glass (liquid-glass.md) */
 .stats-expanded-wrap {
   position: absolute;
   top: calc(100% + 8px);
@@ -4305,10 +4306,8 @@
   overscroll-behavior: contain;
   padding: 10px;
   border-radius: var(--radius-xl);
-  background: var(--surface-glass);
-  backdrop-filter: blur(26px) saturate(190%);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  border: 1px solid var(--glass-border);
+  background: var(--bg);
+  border: 0.5px solid var(--separator);
   box-shadow: var(--shadow-float);
   animation: drawerMaterialize 230ms var(--ease-drawer) both;
   transform-origin: top center;
@@ -4808,12 +4807,95 @@
 }
 
 .stats-toggle-bar {
+  min-height: 44px;
   background: var(--surface-glass);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-  border-radius: 16px;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 0.5px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 2px 12px rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius-lg);
+}
+
+/* Apple HIG segmented control elevation & WCAG AA accent text contrast */
+.segmented {
+  background: var(--segment-track);
+  border: none;
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  position: relative;
+  min-height: 32px;
+  color: var(--text);
+}
+
+.seg-btn::before {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+
+.seg-btn-active {
+  background: var(--segment-selected);
+  color: var(--text);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 3px 8px rgba(0, 0, 0, 0.06);
+}
+
+.drawer-lc-link,
+.focus-launch-btn,
+.roadmap-pill-header .pill-today,
+.resume-arrow,
+.cloze-counter,
+.link-btn {
+  color: var(--primary-text);
+}
+
+/* Apple HIG 44x44pt minimum touch-target expansion without altering crisp visuals */
+.problem-status-dot,
+.viz-dot,
+.resume-dismiss,
+.search-icon-btn,
+.focus-launch-btn {
+  position: relative;
+}
+
+.problem-status-dot::before {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+
+.viz-dot::before {
+  content: '';
+  position: absolute;
+  inset: -14px -5px;
+}
+
+.resume-dismiss::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
+.search-icon-btn::before,
+.focus-launch-btn::before {
+  content: '';
+  position: absolute;
+  inset: -5px -4px;
+}
+
+.problem-row-trigger {
+  min-height: 48px;
+}
+
+.big-save-btn,
+.release-modal-btn {
+  min-height: 46px;
 }
 
 /* Gate pointer-only hover animations so touch taps never stick */
@@ -4874,31 +4956,35 @@
     right: 12px;
     bottom: 12px;
     border-radius: var(--radius-xl);
-    padding: 6px;
+    padding: 5px;
     background: var(--surface-glass);
     backdrop-filter: blur(26px) saturate(190%);
     -webkit-backdrop-filter: blur(26px) saturate(190%);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--shadow-float);
-    border-top: 1px solid var(--glass-border);
+    border: 0.5px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      var(--shadow-float);
   }
 
   .mobile-bottom-nav-dark {
     background: rgba(250, 248, 244, 0.82) !important;
-    border: 1px solid rgba(255, 255, 255, 0.72) !important;
-    box-shadow: 0 10px 34px rgba(45, 52, 54, 0.12) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.72) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.75),
+      0 10px 34px rgba(45, 52, 54, 0.12) !important;
   }
 
   .mobile-nav-btn {
-    border-radius: calc(var(--radius-xl) - 6px);
-    padding: 6px 2px;
+    min-height: 44px;
+    border-radius: calc(var(--radius-xl) - 5px);
+    padding: 5px 2px;
     gap: 2px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 600;
   }
 
   .mobile-nav-btn-active {
-    color: var(--primary);
+    color: var(--primary-text);
     background: var(--primary-tint);
   }
 

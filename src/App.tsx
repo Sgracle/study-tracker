@@ -682,6 +682,7 @@ function Dashboard({ session }: DashboardProps) {
       <nav className="main-tabs" aria-label="功能视图切换">
         <button
           type="button"
+          aria-current={activeTab === 'carl' ? 'page' : undefined}
           className={`tab-btn ${activeTab === 'carl' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('carl')}
         >
@@ -689,6 +690,7 @@ function Dashboard({ session }: DashboardProps) {
         </button>
         <button
           type="button"
+          aria-current={activeTab === 'bagu' ? 'page' : undefined}
           className={`tab-btn ${activeTab === 'bagu' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('bagu')}
         >
@@ -696,6 +698,7 @@ function Dashboard({ session }: DashboardProps) {
         </button>
         <button
           type="button"
+          aria-current={activeTab === 'flash' ? 'page' : undefined}
           className={`tab-btn tab-btn-flash ${activeTab === 'flash' ? 'tab-btn-flash-active' : ''}`}
           onClick={() => handleTabChange('flash')}
         >
@@ -703,6 +706,7 @@ function Dashboard({ session }: DashboardProps) {
         </button>
         <button
           type="button"
+          aria-current={activeTab === 'daily' ? 'page' : undefined}
           className={`tab-btn ${activeTab === 'daily' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('daily')}
         >
@@ -711,6 +715,7 @@ function Dashboard({ session }: DashboardProps) {
         </button>
         <button
           type="button"
+          aria-current={activeTab === 'projects' ? 'page' : undefined}
           className={`tab-btn ${activeTab === 'projects' ? 'tab-btn-active' : ''}`}
           onClick={() => handleTabChange('projects')}
         >
@@ -851,6 +856,7 @@ function Dashboard({ session }: DashboardProps) {
       >
         <button
           type="button"
+          aria-current={activeTab === 'carl' ? 'page' : undefined}
           className={`mobile-nav-btn ${activeTab === 'carl' ? 'mobile-nav-btn-active' : ''}`}
           onClick={() => handleTabChange('carl')}
         >
@@ -864,6 +870,7 @@ function Dashboard({ session }: DashboardProps) {
 
         <button
           type="button"
+          aria-current={activeTab === 'bagu' ? 'page' : undefined}
           className={`mobile-nav-btn ${activeTab === 'bagu' ? 'mobile-nav-btn-active' : ''}`}
           onClick={() => handleTabChange('bagu')}
         >
@@ -877,6 +884,7 @@ function Dashboard({ session }: DashboardProps) {
 
         <button
           type="button"
+          aria-current={activeTab === 'flash' ? 'page' : undefined}
           className={`mobile-nav-btn mobile-nav-center ${activeTab === 'flash' ? 'mobile-nav-center-active' : ''}`}
           onClick={() => handleTabChange('flash')}
         >
@@ -890,6 +898,7 @@ function Dashboard({ session }: DashboardProps) {
 
         <button
           type="button"
+          aria-current={activeTab === 'daily' ? 'page' : undefined}
           className={`mobile-nav-btn ${activeTab === 'daily' ? 'mobile-nav-btn-active' : ''}`}
           onClick={() => handleTabChange('daily')}
         >
@@ -904,6 +913,7 @@ function Dashboard({ session }: DashboardProps) {
 
         <button
           type="button"
+          aria-current={activeTab === 'projects' ? 'page' : undefined}
           className={`mobile-nav-btn ${activeTab === 'projects' ? 'mobile-nav-btn-active' : ''}`}
           onClick={() => handleTabChange('projects')}
         >
