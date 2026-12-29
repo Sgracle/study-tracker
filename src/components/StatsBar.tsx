@@ -8,7 +8,7 @@ import {
   setSoundEnabled,
 } from '../utils/feedback'
 import { isProgressDue } from '../utils/spacedReview'
-import { VolumeOffIcon, VolumeOnIcon } from './Icons'
+import { TrophyIcon, VolumeOffIcon, VolumeOnIcon } from './Icons'
 import { StudyHeatmap } from './StudyHeatmap'
 
 const DAILY_ALGO_TARGET = 3
@@ -26,6 +26,9 @@ interface StatsBarProps {
   cachedProblemCount: number
   refreshingCache: boolean
   userEmail: string
+  pkRank: number | null
+  pkTotal: number
+  onOpenPk: () => void
   onRefreshOfflineCache: () => Promise<void>
   onSaveDaily: () => Promise<void>
   onSignOut: () => Promise<void>
@@ -114,6 +117,9 @@ export function StatsBar({
   cachedProblemCount,
   refreshingCache,
   userEmail,
+  pkRank,
+  pkTotal,
+  onOpenPk,
   onRefreshOfflineCache,
   onSaveDaily,
   onSignOut,
@@ -188,36 +194,55 @@ export function StatsBar({
       className="stats-collapsible"
       aria-label="总体情况"
     >
-      <button
-        type="button"
-        className="stats-toggle-bar"
-        aria-expanded={expanded}
-        onClick={() => setExpanded((prev) => !prev)}
-      >
-        <div className="stats-summary-inline">
-          <DailyRingIcon algoRatio={algoRatio} baguRatio={baguRatio} size={22} />
-          <span className="stats-summary-chip">
-            题单 {codetopSolvedCount}/{ALL_CODETOP_PROBLEMS.length}
-          </span>
-          <span className="stats-summary-chip">
-            八股 {baguMasteredCount}/{ALL_BAGU_TOPICS.length}
-          </span>
-          <span className="stats-summary-chip">连卡 {currentStreak}天</span>
-          {isOffline && (
-            <span className="stats-summary-chip stats-summary-offline">
-              离线
+      <div className="stats-bar-row">
+        <button
+          type="button"
+          className="stats-toggle-bar"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+        >
+          <div className="stats-summary-inline">
+            <DailyRingIcon algoRatio={algoRatio} baguRatio={baguRatio} size={22} />
+            <span className="stats-summary-chip">
+              题单 {codetopSolvedCount}/{ALL_CODETOP_PROBLEMS.length}
             </span>
-          )}
-          {dueCount > 0 && (
-            <span className="stats-summary-chip stats-summary-due">
-              待复 {dueCount}
+            <span className="stats-summary-chip">
+              八股 {baguMasteredCount}/{ALL_BAGU_TOPICS.length}
             </span>
-          )}
-        </div>
-        <span className="stats-toggle-hint" aria-hidden="true">
-          {expanded ? '▴' : '▾'}
-        </span>
-      </button>
+            <span className="stats-summary-chip">连卡 {currentStreak}天</span>
+            {isOffline && (
+              <span className="stats-summary-chip stats-summary-offline">
+                离线
+              </span>
+            )}
+            {dueCount > 0 && (
+              <span className="stats-summary-chip stats-summary-due">
+                待复 {dueCount}
+              </span>
+            )}
+          </div>
+          <span className="stats-toggle-hint" aria-hidden="true">
+            {expanded ? '▴' : '▾'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="stats-pk-btn"
+          aria-label={
+            pkRank && pkTotal > 0
+              ? `打开好友 PK 榜（当前第 ${pkRank} 名，共 ${pkTotal} 人）`
+              : '打开好友 PK 榜'
+          }
+          onClick={() => {
+            setExpanded(false)
+            onOpenPk()
+          }}
+        >
+          <TrophyIcon className="ui-icon pk-btn-icon" />
+          <span>{pkRank ? `PK #${pkRank}` : 'PK'}</span>
+        </button>
+      </div>
 
       {expanded && (
         <div className="stats-expanded-wrap stats-panel-flat">

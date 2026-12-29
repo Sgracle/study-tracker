@@ -7,6 +7,7 @@ import { ZapIcon } from './components/Icons'
 import { HistoryList } from './components/HistoryList'
 import { LogEditor } from './components/LogEditor'
 import { LoginForm } from './components/LoginForm'
+import { PkLeaderboardModal } from './components/PkLeaderboardModal'
 import { ProjectsPanel } from './components/ProjectsPanel'
 import { ReleaseNoticeModal } from './components/ReleaseNoticeModal'
 import { StatsBar } from './components/StatsBar'
@@ -21,6 +22,8 @@ import type {
   ProgressStatus,
 } from './types/dailyLog'
 import { formatSupabaseError, getLocalDateString } from './types/dailyLog'
+import type { PkLeaderboardEntry } from './types/pk'
+import { sortPkEntries } from './types/pk'
 import { playCompleteFeedback } from './utils/feedback'
 import {
   getCachedProblemIds,
@@ -286,6 +289,73 @@ function Dashboard({ session }: DashboardProps) {
     }
     dailyCompleteRef.current = dailyCompleteNow
   }, [dailyCompleteNow, loadingLogs])
+
+  const [pkOpen, setPkOpen] = useState(false)
+  const [pkEntries, setPkEntries] = useState<PkLeaderboardEntry[]>([])
+  const [pkLoading, setPkLoading] = useState(false)
+  const [pkSetupMissing, setPkSetupMissing] = useState(false)
+  const [pkError, setPkError] = useState<string | null>(null)
+
+  const loadPkLeaderboard = useCallback(async () => {
+    setPkLoading(true)
+    setPkError(null)
+    const { data, error } = await supabase.rpc('get_pk_leaderboard', {
+      p_today: getLocalDateString(),
+    })
+    if (error) {
+      const msg = error.message || ''
+      if (
+        msg.includes('get_pk_leaderboard') &&
+        (msg.includes('schema cache') ||
+          msg.includes('does not exist') ||
+          msg.includes('Could not find the function'))
+      ) {
+        setPkSetupMissing(true)
+      } else {
+        setPkError(`加载 PK 榜失败：${msg}`)
+      }
+      setPkLoading(false)
+      return
+    }
+    setPkSetupMissing(false)
+    setPkEntries((data ?? []) as PkLeaderboardEntry[])
+    setPkLoading(false)
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    supabase
+      .rpc('get_pk_leaderboard', { p_today: getLocalDateString() })
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) {
+          const msg = error.message || ''
+          if (
+            msg.includes('get_pk_leaderboard') &&
+            (msg.includes('schema cache') ||
+              msg.includes('does not exist') ||
+              msg.includes('Could not find the function'))
+          ) {
+            setPkSetupMissing(true)
+          }
+          return
+        }
+        setPkSetupMissing(false)
+        setPkEntries((data ?? []) as PkLeaderboardEntry[])
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const pkRankedToday = sortPkEntries(pkEntries, 'today')
+  const myPkIndex = pkRankedToday.findIndex((e) => e.user_id === session.user.id)
+  const pkRank = myPkIndex >= 0 ? myPkIndex + 1 : null
+
+  function handleOpenPk() {
+    setPkOpen(true)
+    void loadPkLeaderboard()
+  }
 
   function handleDateChange(nextDate: string) {
     setStatusMessage(null)
@@ -673,6 +743,9 @@ function Dashboard({ session }: DashboardProps) {
             cachedProblemCount={cachedProblemIds.length}
             refreshingCache={refreshingCache}
             userEmail={session.user.email ?? ''}
+            pkRank={pkRank}
+            pkTotal={pkEntries.length}
+            onOpenPk={handleOpenPk}
             onRefreshOfflineCache={handleRefreshOfflineCache}
             onSaveDaily={handleSave}
             onSignOut={handleSignOut}
@@ -927,6 +1000,16 @@ function Dashboard({ session }: DashboardProps) {
           <span>项目</span>
         </button>
       </nav>
+      <PkLeaderboardModal
+        open={pkOpen}
+        userId={session.user.id}
+        entries={pkEntries}
+        loading={pkLoading}
+        setupMissing={pkSetupMissing}
+        errorText={pkError}
+        onClose={() => setPkOpen(false)}
+        onRefresh={loadPkLeaderboard}
+      />
       <ReleaseNoticeModal />
     </div>
   )
