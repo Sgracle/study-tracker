@@ -10,6 +10,7 @@ import { isExpiredDone } from '../utils/spacedReview'
 import { AlgoVisualizer } from './AlgoVisualizer'
 import { CodeViewer } from './CodeViewer'
 import { ItemNoteInput } from './ItemNoteInput'
+import { TermText } from './TermText'
 
 interface ProblemFocusViewProps {
   queue: AlgoProblem[]
@@ -201,7 +202,9 @@ export function ProblemFocusView({
             <p className="muted">加载中...</p>
           ) : (
             <div className="statement-box">
-              <p className="statement-desc">{stmt.description}</p>
+              <p className="statement-desc">
+                <TermText text={stmt.description} />
+              </p>
               <div className="example-list">
                 {stmt.examples.map((ex, idx) => (
                   <div key={idx} className="example-card">
@@ -213,7 +216,11 @@ export function ProblemFocusView({
                       <strong>输出</strong>
                       <code>{ex.output}</code>
                     </div>
-                    {ex.note && <p className="example-note">{ex.note}</p>}
+                    {ex.note && (
+                      <p className="example-note">
+                        <TermText text={ex.note} />
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
@@ -236,13 +243,17 @@ export function ProblemFocusView({
           <div className="guide-sections">
             <div className="guide-section">
               <span className="explain-heading">思路</span>
-              <p className="explain-text">{detail.intuition}</p>
+              <p className="explain-text">
+                <TermText text={detail.intuition} />
+              </p>
             </div>
             <div className="guide-section">
               <span className="explain-heading">步骤</span>
               <ol className="guide-steps">
                 {detail.steps.map((step, idx) => (
-                  <li key={idx}>{step}</li>
+                  <li key={idx}>
+                    <TermText text={step} />
+                  </li>
                 ))}
               </ol>
             </div>
@@ -250,11 +261,15 @@ export function ProblemFocusView({
               <span className="explain-heading">边界</span>
               <ul className="explain-bullets">
                 {detail.pitfalls.map((pitfall, idx) => (
-                  <li key={idx}>{pitfall}</li>
+                  <li key={idx}>
+                    <TermText text={pitfall} />
+                  </li>
                 ))}
               </ul>
             </div>
-            <p className="explain-meta">{problem.complexity}</p>
+            <p className="explain-meta">
+              <TermText text={problem.complexity} />
+            </p>
           </div>
         ) : (
           <CodeViewer

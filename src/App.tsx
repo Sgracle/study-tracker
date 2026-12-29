@@ -11,6 +11,7 @@ import { PkLeaderboardModal } from './components/PkLeaderboardModal'
 import { ProjectsPanel } from './components/ProjectsPanel'
 import { ReleaseNoticeModal } from './components/ReleaseNoticeModal'
 import { StatsBar } from './components/StatsBar'
+import { GlossaryProvider } from './components/TermText'
 import type { AlgoProblem, BaguTopic } from './data/curriculum'
 import { supabase } from './lib/supabase'
 import type {
@@ -761,7 +762,8 @@ function Dashboard({ session }: DashboardProps) {
   const isFlashMode = activeTab === 'flash'
 
   return (
-    <div className={`app-shell ${isFlashMode ? 'app-shell-flash' : ''}`}>
+    <GlossaryProvider>
+      <div className={`app-shell ${isFlashMode ? 'app-shell-flash' : ''}`}>
       {!isFlashMode && (
         <>
           <header className="topbar desktop-only-topbar">
@@ -1067,6 +1069,7 @@ function Dashboard({ session }: DashboardProps) {
       />
       <ReleaseNoticeModal />
     </div>
+    </GlossaryProvider>
   )
 }
 

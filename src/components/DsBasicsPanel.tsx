@@ -5,6 +5,7 @@ import type {
   DsCategoryId,
 } from '../data/dsBasics'
 import { AlgoVisualizer } from './AlgoVisualizer'
+import { TermText } from './TermText'
 
 interface DsBasicsPanelProps {
   onJumpToProblem: (lcNumber: string) => void
@@ -143,7 +144,7 @@ export function DsBasicsPanel({ onJumpToProblem }: DsBasicsPanelProps) {
               {isOpen && (
                 <div className="ds-op-body">
                   <p className="ds-op-takeaway">
-                    {op.takeaway}
+                    <TermText text={op.takeaway} />
                     <span className="ds-op-complex-mobile">（{op.complexity}）</span>
                   </p>
                   <AlgoVisualizer key={op.id} animation={op.animation} />

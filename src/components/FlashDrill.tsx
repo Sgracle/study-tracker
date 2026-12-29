@@ -21,6 +21,7 @@ import {
 } from '../utils/spacedReview'
 import { VolumeOffIcon, VolumeOnIcon, ZapIcon } from './Icons'
 import { MockInterview } from './MockInterview'
+import { TermText } from './TermText'
 
 interface FlashDrillProps {
   activeDate: string
@@ -767,18 +768,24 @@ export function FlashDrill({
                 </div>
 
                 <div className="pop-card-body">
-                  <h3 className="pop-title">{currentCard.title}</h3>
+                  <h3 className="pop-title">
+                    <TermText text={currentCard.title} />
+                  </h3>
 
                   {!revealed ? (
                     <div className="pop-front-cue">
-                      <p className="pop-prompt-box">{currentCard.prompts}</p>
+                      <p className="pop-prompt-box">
+                        <TermText text={currentCard.prompts} />
+                      </p>
                     </div>
                   ) : (
                     <div className="pop-back-content">
                       <div className="pop-explain-panel">
                         <ul className="pop-bullets">
                           {currentCard.explanation.map((point, idx) => (
-                            <li key={idx}>{point}</li>
+                            <li key={idx}>
+                              <TermText text={point} />
+                            </li>
                           ))}
                         </ul>
                       </div>

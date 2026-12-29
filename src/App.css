@@ -5992,6 +5992,131 @@
   inset: -10px;
 }
 
+/* ===== Inline Tap-to-Explain Glossary Term & Popover Sheet ===== */
+.term-inline-btn {
+  display: inline;
+  padding: 1px 1px;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--primary-text);
+  border-radius: 3px;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.term-inline-btn:hover,
+.term-inline-btn:focus-visible {
+  background: var(--primary-tint);
+  color: var(--primary-text);
+}
+
+.term-scrim {
+  z-index: 95;
+  padding: 18px;
+}
+
+.term-sheet {
+  width: 100%;
+  max-width: 400px;
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  animation: modalPop 200ms var(--ease-drawer) both;
+}
+
+.term-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.term-sheet-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.term-sheet-title-group h3 {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.term-domain-tag {
+  font-size: 0.7rem;
+  font-weight: 650;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-tint);
+  color: var(--primary-text);
+  flex-shrink: 0;
+}
+
+.term-close-btn {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.term-close-btn::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.term-fullname {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.term-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.term-label {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.term-plain,
+.term-role {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: var(--text);
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .stats-pk-btn {
     backdrop-filter: none !important;

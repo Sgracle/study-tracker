@@ -10,6 +10,7 @@ import type {
   TreeAnimFrame,
 } from '../data/animations'
 import { playStepFeedback } from '../utils/feedback'
+import { TermText } from './TermText'
 
 interface AlgoVisualizerProps {
   animation: ProblemAnimation
@@ -673,7 +674,7 @@ export function AlgoVisualizer({
         <span className="viz-step-pill">
           {safeIndex + 1}/{totalFrames}
         </span>
-        {currentFrame.caption}
+        <TermText text={currentFrame.caption} />
       </p>
 
       <div className="viz-bar">

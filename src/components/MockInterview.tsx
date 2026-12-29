@@ -17,6 +17,7 @@ import {
 } from '../utils/feedback'
 import { getCachedProblemBundle } from '../utils/offlineCache'
 import { isProgressDue } from '../utils/spacedReview'
+import { TermText } from './TermText'
 
 interface MockInterviewProps {
   activeDate: string
@@ -423,7 +424,9 @@ export function MockInterview({
                       <p className="muted">加载题目中...</p>
                     ) : algoStmt ? (
                       <div className="pop-prompt-box mock-stmt-box">
-                        <p>{algoStmt.description}</p>
+                        <p>
+                          <TermText text={algoStmt.description} />
+                        </p>
                         {algoStmt.examples[0] && (
                           <p className="mock-stmt-ex">
                             示例：{algoStmt.examples[0].input} →{' '}
@@ -432,7 +435,9 @@ export function MockInterview({
                         )}
                       </div>
                     ) : (
-                      <p className="pop-prompt-box">{current.problem.idea}</p>
+                      <p className="pop-prompt-box">
+                        <TermText text={current.problem.idea} />
+                      </p>
                     )}
 
                     {revealed && algoDetail && (
@@ -455,9 +460,13 @@ export function MockInterview({
                         </div>
                         {!showAlgoCode ? (
                           <ul className="pop-bullets">
-                            <li>{algoDetail.intuition}</li>
+                            <li>
+                              <TermText text={algoDetail.intuition} />
+                            </li>
                             {algoDetail.steps.slice(0, 3).map((s, idx) => (
-                              <li key={idx}>{s}</li>
+                              <li key={idx}>
+                                <TermText text={s} />
+                              </li>
                             ))}
                           </ul>
                         ) : (
@@ -470,12 +479,16 @@ export function MockInterview({
                   </div>
                 ) : (
                   <div className="mock-content-stack">
-                    <p className="pop-prompt-box">{current.topic.prompts}</p>
+                    <p className="pop-prompt-box">
+                      <TermText text={current.topic.prompts} />
+                    </p>
                     {revealed && (
                       <div className="pop-explain-panel">
                         <ul className="pop-bullets">
                           {current.topic.explanation.map((pt, idx) => (
-                            <li key={idx}>{pt}</li>
+                            <li key={idx}>
+                              <TermText text={pt} />
+                            </li>
                           ))}
                         </ul>
                       </div>

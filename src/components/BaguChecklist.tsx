@@ -5,6 +5,7 @@ import type { ProgressMap, ProgressStatus } from '../types/dailyLog'
 import { playTickFeedback } from '../utils/feedback'
 import type { ResumeRecord } from '../utils/resumeState'
 import { ItemNoteInput } from './ItemNoteInput'
+import { TermText } from './TermText'
 
 interface BaguChecklistProps {
   draftTopicIds: string[]
@@ -301,7 +302,9 @@ export function BaguChecklist({
 
                           <ul className="explain-bullets">
                             {topic.explanation.map((point, index) => (
-                              <li key={index}>{point}</li>
+                              <li key={index}>
+                                <TermText text={point} />
+                              </li>
                             ))}
                           </ul>
 
