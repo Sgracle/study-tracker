@@ -45,6 +45,7 @@ type BaguPoolMode =
   | 'mq-dist'
   | 'net-os'
   | 'llm-agent'
+  | 'llm-scenarios'
   | 'review-only'
 
 interface BaguDrillCard {
@@ -70,6 +71,7 @@ const POOL_LABELS: Record<BaguPoolMode, string> = {
   'mq-dist': '消息队列 / 分布式',
   'net-os': '计网 / 操作系统',
   'llm-agent': '大模型 / Agent',
+  'llm-scenarios': 'AI 场景追问',
   'review-only': '到期复习',
 }
 
@@ -80,7 +82,8 @@ const POOL_MODULE_IDS: Record<Exclude<BaguPoolMode, 'all' | 'review-only'>, stri
   'spring-dp': ['spring', 'design-patterns'],
   'mq-dist': ['mq', 'distributed'],
   'net-os': ['network-os'],
-  'llm-agent': ['llm-core', 'llm-agent'],
+  'llm-agent': ['llm-core', 'llm-agent', 'llm-scenarios'],
+  'llm-scenarios': ['llm-scenarios'],
 }
 
 const ALL_BAGU_CARDS: BaguDrillCard[] = JAVA_BAGU_MODULES.flatMap((mod) =>
@@ -467,9 +470,14 @@ export function FlashDrill({
   // Alternate soft Morandi card tints by module group for calm visual rhythm
   const isSageModule = Boolean(
     currentCard &&
-      ['java-core', 'java-juc', 'jvm', 'design-patterns', 'llm-agent'].includes(
-        currentCard.moduleId,
-      ),
+      [
+        'java-core',
+        'java-juc',
+        'jvm',
+        'design-patterns',
+        'llm-agent',
+        'llm-scenarios',
+      ].includes(currentCard.moduleId),
   )
 
   return (

@@ -83,9 +83,10 @@ function buildMockSession(
   const chosenAlgo =
     shuffle(dueAlgos)[0] ?? shuffle(unseenAlgos)[0] ?? shuffle(algoPool)[0]
 
+  const llmModuleIds = new Set(['llm-core', 'llm-agent', 'llm-scenarios'])
   const candidateModules = JAVA_BAGU_MODULES.filter((mod) => {
-    if (track === 'llm') return mod.id === 'llm-core' || mod.id === 'llm-agent'
-    if (track === 'java') return mod.id !== 'llm-core' && mod.id !== 'llm-agent'
+    if (track === 'llm') return llmModuleIds.has(mod.id)
+    if (track === 'java') return !llmModuleIds.has(mod.id)
     return true
   })
 
