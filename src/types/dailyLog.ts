@@ -69,7 +69,22 @@ export function computeCurrentStreak(logs: DailyLog[]): number {
   return streak
 }
 
+export function isTransientNetworkError(message: string): boolean {
+  const lower = message.toLowerCase()
+  return (
+    lower.includes('load failed') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('networkerror') ||
+    lower.includes('network connection was lost') ||
+    lower.includes('fetch failed') ||
+    lower.includes('err_network')
+  )
+}
+
 export function formatSupabaseError(message: string): string {
+  if (isTransientNetworkError(message)) {
+    return '网络连接瞬时中断，请稍后重试（若刚从后台切回或网络切换，重按一次即可）。'
+  }
   if (
     message.includes('daily_logs') &&
     (message.includes('schema cache') || message.includes('does not exist'))

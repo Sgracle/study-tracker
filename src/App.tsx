@@ -21,7 +21,11 @@ import type {
   ProgressMap,
   ProgressStatus,
 } from './types/dailyLog'
-import { formatSupabaseError, getLocalDateString } from './types/dailyLog'
+import {
+  formatSupabaseError,
+  getLocalDateString,
+  isTransientNetworkError,
+} from './types/dailyLog'
 import type { PkLeaderboardEntry } from './types/pk'
 import { sortPkEntries } from './types/pk'
 import { playCompleteFeedback } from './utils/feedback'
@@ -40,6 +44,36 @@ import type { ResumeRecord } from './utils/resumeState'
 import './App.css'
 
 type ActiveTab = 'daily' | 'flash' | 'carl' | 'bagu' | 'projects'
+
+function waitMs(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms))
+}
+
+async function retryOnNetworkError<
+  T extends { error: { message: string } | null },
+>(operation: () => PromiseLike<T>, delayMs = 500): Promise<T> {
+  try {
+    const first = await operation()
+    if (first.error && isTransientNetworkError(first.error.message)) {
+      await waitMs(delayMs)
+      return await operation()
+    }
+    return first
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    if (isTransientNetworkError(msg)) {
+      await waitMs(delayMs)
+      try {
+        return await operation()
+      } catch (retryErr) {
+        const retryMsg =
+          retryErr instanceof Error ? retryErr.message : String(retryErr)
+        return { data: null, error: { message: retryMsg } } as unknown as T
+      }
+    }
+    return { data: null, error: { message: msg } } as unknown as T
+  }
+}
 
 function createEmptyDraft(date: string): DailyLogDraft {
   return {
@@ -299,9 +333,11 @@ function Dashboard({ session }: DashboardProps) {
   const loadPkLeaderboard = useCallback(async () => {
     setPkLoading(true)
     setPkError(null)
-    const { data, error } = await supabase.rpc('get_pk_leaderboard', {
-      p_today: getLocalDateString(),
-    })
+    const { data, error } = await retryOnNetworkError(() =>
+      supabase.rpc('get_pk_leaderboard', {
+        p_today: getLocalDateString(),
+      }),
+    )
     if (error) {
       const msg = error.message || ''
       if (
@@ -312,7 +348,7 @@ function Dashboard({ session }: DashboardProps) {
       ) {
         setPkSetupMissing(true)
       } else {
-        setPkError(`加载 PK 榜失败：${msg}`)
+        setPkError(`加载 PK 榜失败：${formatSupabaseError(msg)}`)
       }
       setPkLoading(false)
       return
@@ -371,22 +407,24 @@ function Dashboard({ session }: DashboardProps) {
     setSaving(true)
     setStatusMessage(null)
 
-    const { data, error } = await supabase
-      .from('daily_logs')
-      .upsert(
-        {
-          user_id: session.user.id,
-          log_date: draft.log_date,
-          study_content: draft.study_content.trim(),
-          problems_solved: Math.max(0, draft.problems_solved),
-          solved_problem_ids: draft.solved_problem_ids,
-          studied_topic_ids: draft.studied_topic_ids,
-          summary: draft.summary.trim(),
-        },
-        { onConflict: 'user_id,log_date' },
-      )
-      .select()
-      .single()
+    const { data, error } = await retryOnNetworkError(() =>
+      supabase
+        .from('daily_logs')
+        .upsert(
+          {
+            user_id: session.user.id,
+            log_date: draft.log_date,
+            study_content: draft.study_content.trim(),
+            problems_solved: Math.max(0, draft.problems_solved),
+            solved_problem_ids: draft.solved_problem_ids,
+            studied_topic_ids: draft.studied_topic_ids,
+            summary: draft.summary.trim(),
+          },
+          { onConflict: 'user_id,log_date' },
+        )
+        .select()
+        .single(),
+    )
 
     if (error) {
       setStatusMessage({
@@ -427,7 +465,9 @@ function Dashboard({ session }: DashboardProps) {
     setDeletingId(log.id)
     setStatusMessage(null)
 
-    const { error } = await supabase.from('daily_logs').delete().eq('id', log.id)
+    const { error } = await retryOnNetworkError(() =>
+      supabase.from('daily_logs').delete().eq('id', log.id),
+    )
 
     if (error) {
       setStatusMessage({
@@ -452,13 +492,16 @@ function Dashboard({ session }: DashboardProps) {
     nextStatus: ProgressStatus | null,
   ) {
     setUpdatingProgressKey(itemKey)
+    setStatusMessage(null)
 
     if (nextStatus === null) {
-      const { error } = await supabase
-        .from('item_progress')
-        .delete()
-        .eq('user_id', session.user.id)
-        .eq('item_key', itemKey)
+      const { error } = await retryOnNetworkError(() =>
+        supabase
+          .from('item_progress')
+          .delete()
+          .eq('user_id', session.user.id)
+          .eq('item_key', itemKey),
+      )
 
       if (error) {
         setStatusMessage({
@@ -480,15 +523,17 @@ function Dashboard({ session }: DashboardProps) {
 
     const nowIso = new Date().toISOString()
     const existingNote = progressMap[itemKey]?.note ?? ''
-    const { error } = await supabase.from('item_progress').upsert(
-      {
-        user_id: session.user.id,
-        item_key: itemKey,
-        category,
-        status: nextStatus,
-        updated_at: nowIso,
-      },
-      { onConflict: 'user_id,item_key' },
+    const { error } = await retryOnNetworkError(() =>
+      supabase.from('item_progress').upsert(
+        {
+          user_id: session.user.id,
+          item_key: itemKey,
+          category,
+          status: nextStatus,
+          updated_at: nowIso,
+        },
+        { onConflict: 'user_id,item_key' },
+      ),
     )
 
     if (error) {
@@ -528,16 +573,18 @@ function Dashboard({ session }: DashboardProps) {
       },
     }))
 
-    const { error } = await supabase.from('item_progress').upsert(
-      {
-        user_id: session.user.id,
-        item_key: itemKey,
-        category,
-        status: targetStatus,
-        note: trimmed,
-        updated_at: nowIso,
-      },
-      { onConflict: 'user_id,item_key' },
+    const { error } = await retryOnNetworkError(() =>
+      supabase.from('item_progress').upsert(
+        {
+          user_id: session.user.id,
+          item_key: itemKey,
+          category,
+          status: targetStatus,
+          note: trimmed,
+          updated_at: nowIso,
+        },
+        { onConflict: 'user_id,item_key' },
+      ),
     )
 
     if (error && !error.message.includes('note')) {
@@ -800,12 +847,20 @@ function Dashboard({ session }: DashboardProps) {
 
       {statusMessage && (
         <div
-          className={`alert ${
+          className={`alert alert-dismissible ${
             statusMessage.type === 'success' ? 'alert-success' : 'alert-error'
           }`}
           role="status"
         >
-          {statusMessage.text}
+          <span>{statusMessage.text}</span>
+          <button
+            type="button"
+            className="alert-close-btn"
+            aria-label="关闭提示"
+            onClick={() => setStatusMessage(null)}
+          >
+            ×
+          </button>
         </div>
       )}
 
