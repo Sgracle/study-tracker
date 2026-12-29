@@ -168,7 +168,8 @@ export function BaguChecklist({
 
               <ul className="bagu-list">
                 {filteredTopics.map((topic) => {
-                  const status = progressMap[topic.key]?.status ?? null
+                  const entry = progressMap[topic.key]
+                  const status = entry?.status ?? null
                   const inDraft = draftTopicIds.includes(topic.key)
                   const busy = updatingKey === topic.key
                   const expanded = isExpanded(topic.key)
@@ -176,91 +177,137 @@ export function BaguChecklist({
                   return (
                     <li
                       key={topic.key}
-                      className={`bagu-card ${
+                      className={`problem-card problem-study-card bagu-study-card ${
+                        expanded ? 'problem-card-open' : ''
+                      } ${
                         status === 'done'
-                          ? 'problem-row-done'
+                          ? 'problem-study-done'
                           : status === 'review'
-                            ? 'problem-row-review'
+                            ? 'problem-study-due'
                             : ''
                       }`}
                     >
-                      <div className="bagu-top-row">
-                        <div className="bagu-main">
-                          <div className="badge-group">
-                            <strong className="bagu-title">{topic.title}</strong>
-                            {topic.source && (
-                              <span className="badge badge-count">{topic.source}</span>
-                            )}
+                      <div className="problem-row-shell">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className={`problem-status-dot ${
+                            status === 'done'
+                              ? 'dot-done'
+                              : status === 'review'
+                                ? 'dot-review'
+                                : ''
+                          }`}
+                          aria-label={
+                            status === 'done'
+                              ? `已掌握 ${topic.title}`
+                              : status === 'review'
+                                ? `需巩固 ${topic.title}`
+                                : `标记已掌握 ${topic.title}`
+                          }
+                          title={
+                            status === 'done'
+                              ? '已掌握（点击切为需巩固）'
+                              : status === 'review'
+                                ? '需巩固（点击清除状态）'
+                                : '标记已掌握'
+                          }
+                          onClick={() => {
+                            if (!status) {
+                              playTickFeedback()
+                              void onUpdateStatus(topic.key, 'done')
+                            } else if (status === 'done') {
+                              void onUpdateStatus(topic.key, 'review')
+                            } else {
+                              void onUpdateStatus(topic.key, null)
+                            }
+                          }}
+                        >
+                          {status === 'done' ? '✓' : status === 'review' ? '↻' : ''}
+                        </button>
+
+                        <button
+                          type="button"
+                          className="problem-row-trigger bagu-row-trigger"
+                          aria-expanded={expanded}
+                          onClick={() => toggleExplain(topic)}
+                        >
+                          <div className="bagu-row-text">
+                            <div className="bagu-title-line">
+                              <strong className="bagu-title">{topic.title}</strong>
+                              {entry?.note && (
+                                <span
+                                  className="problem-note-dot"
+                                  title={entry.note}
+                                  aria-label="含个人备忘"
+                                />
+                              )}
+                            </div>
+                            <p className="bagu-prompts">{topic.prompts}</p>
                           </div>
-                          <p className="bagu-prompts">{topic.prompts}</p>
-                        </div>
 
-                        <div className="problem-controls">
-                          <button
-                            type="button"
-                            className={`mini-btn ${
-                              expanded ? 'mini-btn-explain-open' : ''
-                            }`}
-                            onClick={() => toggleExplain(topic)}
-                          >
-                            {expanded ? '收起' : '讲解'}
-                          </button>
-
-                          <div className="status-toggles">
-                            <button
-                              type="button"
-                              disabled={busy}
-                              className={`mini-btn ${
-                                status === 'done' ? 'mini-btn-done' : ''
-                              }`}
-                              onClick={() => {
-                                const next = status === 'done' ? null : 'done'
-                                if (next === 'done') playTickFeedback()
-                                void onUpdateStatus(topic.key, next)
-                              }}
-                            >
-                              {status === 'done' ? '✓ 已掌握' : '已掌握'}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              className={`mini-btn ${
-                                status === 'review' ? 'mini-btn-review' : ''
-                              }`}
-                              onClick={() =>
-                                void onUpdateStatus(
-                                  topic.key,
-                                  status === 'review' ? null : 'review',
-                                )
-                              }
-                            >
-                              {status === 'review' ? '★ 需巩固' : '需巩固'}
-                            </button>
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={busy || inDraft}
-                            className={`btn ${
-                              inDraft ? 'btn-secondary' : 'btn-primary'
-                            } btn-compact`}
-                            onClick={() => void onAddTopicToDraft(mod.title, topic)}
-                          >
-                            {inDraft ? '已记入' : '+ 记入'}
-                          </button>
-                        </div>
+                          <span className="problem-expand-cue" aria-hidden="true">
+                            {expanded ? '▴' : '▾'}
+                          </span>
+                        </button>
                       </div>
 
                       {expanded && (
-                        <div className="explain-box">
+                        <div className="solution-drawer bagu-drawer">
+                          <div className="bagu-drawer-bar">
+                            <div className="drawer-util-actions">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                className={`mini-btn ${
+                                  status === 'done' ? 'mini-btn-done' : ''
+                                }`}
+                                onClick={() => {
+                                  const next = status === 'done' ? null : 'done'
+                                  if (next === 'done') playTickFeedback()
+                                  void onUpdateStatus(topic.key, next)
+                                }}
+                              >
+                                {status === 'done' ? '✓ 已掌握' : '已掌握'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                className={`mini-btn ${
+                                  status === 'review' ? 'mini-btn-review' : ''
+                                }`}
+                                onClick={() =>
+                                  void onUpdateStatus(
+                                    topic.key,
+                                    status === 'review' ? null : 'review',
+                                  )
+                                }
+                              >
+                                {status === 'review' ? '↻ 需巩固' : '需巩固'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy || inDraft}
+                                className={`mini-btn ${inDraft ? '' : 'mini-btn-accent'}`}
+                                onClick={() => void onAddTopicToDraft(mod.title, topic)}
+                              >
+                                {inDraft ? '已记入' : '+ 记入打卡'}
+                              </button>
+                            </div>
+                            {topic.source && (
+                              <span className="bagu-source-meta">{topic.source}</span>
+                            )}
+                          </div>
+
                           <ul className="explain-bullets">
                             {topic.explanation.map((point, index) => (
                               <li key={index}>{point}</li>
                             ))}
                           </ul>
+
                           <ItemNoteInput
-                            key={`${topic.key}:${progressMap[topic.key]?.note ?? ''}`}
-                            initialNote={progressMap[topic.key]?.note ?? ''}
+                            key={`${topic.key}:${entry?.note ?? ''}`}
+                            initialNote={entry?.note ?? ''}
                             onSaveNote={(note) => onSaveNote(topic.key, note)}
                           />
                         </div>

@@ -1545,20 +1545,13 @@
 .app-shell-flash {
   max-width: 100%;
   min-height: 100svh;
-  background:
-    radial-gradient(circle at 14% 8%, rgba(139, 168, 152, 0.2), transparent 42%),
-    radial-gradient(circle at 86% 18%, rgba(196, 154, 148, 0.18), transparent 42%),
-    radial-gradient(circle at 50% 90%, rgba(136, 160, 178, 0.16), transparent 46%),
-    #f2efe9;
+  background: #f4f2ed;
   color: #2c3438;
 }
 
 @media (prefers-color-scheme: dark) {
   .app-shell-flash {
-    background:
-      radial-gradient(circle at 14% 8%, rgba(110, 138, 124, 0.16), transparent 42%),
-      radial-gradient(circle at 86% 18%, rgba(164, 122, 118, 0.14), transparent 42%),
-      #1b1f24;
+    background: #16191f;
     color: #e6e4df;
   }
 }
@@ -1910,17 +1903,17 @@
   transition: none;
 }
 
-/* Calm Morandi themes: Sage Mist for Algorithm vs Dusty Rose for Java Bagu */
+/* Matte editorial card surfaces (no decorative gradients or heavy colored shadows) */
 .pop-theme-algo {
-  background: linear-gradient(160deg, #edf3ef 0%, #f7f9f7 68%, #f1f5f4 100%);
-  border: 1.5px solid #b5cbbd;
-  box-shadow: 0 10px 26px rgba(74, 102, 86, 0.1), 0 2px 6px rgba(44, 52, 56, 0.04);
+  background: #f7f9f7;
+  border: 1px solid #c7d5cc;
+  box-shadow: 0 2px 10px rgba(24, 30, 34, 0.05);
 }
 
 .pop-theme-bagu {
-  background: linear-gradient(160deg, #f6eeec 0%, #fbf8f6 68%, #f5f0ec 100%);
-  border: 1.5px solid #d8bab4;
-  box-shadow: 0 10px 26px rgba(138, 96, 90, 0.1), 0 2px 6px rgba(44, 52, 56, 0.04);
+  background: #faf7f5;
+  border: 1px solid #dccac6;
+  box-shadow: 0 2px 10px rgba(24, 30, 34, 0.05);
 }
 
 .pop-stamp {
@@ -2355,13 +2348,15 @@
   }
 
   .pop-theme-algo {
-    background: linear-gradient(160deg, #212c27 0%, #20252b 100%);
-    border-color: #466052;
+    background: #1f2529;
+    border-color: #3a4a44;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   }
 
   .pop-theme-bagu {
-    background: linear-gradient(160deg, #2d2324 0%, #22252b 100%);
-    border-color: #694e4c;
+    background: #232126;
+    border-color: #4f3f41;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   }
 
   .pop-card-center {
@@ -2465,10 +2460,7 @@
   text-align: left;
   border-radius: 12px;
   overflow: hidden;
-  background:
-    radial-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px),
-    linear-gradient(160deg, #1d232c 0%, #171c24 100%);
-  background-size: 16px 16px, 100% 100%;
+  background: #171b22;
   border: 1px solid #2b3340;
   min-width: 0;
   max-width: 100%;
@@ -5364,4 +5356,197 @@
   .ds-op-body {
     padding: 8px 8px 10px;
   }
+}
+
+/* ===== De-AI-Slop Polish: Inline SVG Icons, Flattened Stats Panel & Unified Bagu Rows ===== */
+.ui-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+.inline-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+/* Flattened StatsBar drawer — eliminates box-inside-box nesting */
+.stats-panel-flat {
+  background: var(--surface) !important;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 4px 14px 10px !important;
+  gap: 0 !important;
+  box-shadow: var(--shadow-float);
+}
+
+.stats-panel-flat .stats-flat-row {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.stats-metric-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.stats-metric-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 12px;
+  border-left: 1px solid var(--border);
+  min-width: 0;
+}
+
+.stats-metric-cell:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+
+.stats-metric-primary .stat-value {
+  font-size: 1.45rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.stat-value-sub {
+  font-size: 1.08rem;
+  line-height: 1.3;
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-flat-heatmap {
+  padding: 12px 0 8px;
+}
+
+.stats-flat-heatmap .heatmap-card {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+.stats-panel-flat .stats-util-bar {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+}
+
+@media (max-width: 640px) {
+  .stats-metric-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+
+  .stats-metric-cell:nth-child(odd) {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .stats-metric-cell:nth-child(even) {
+    padding-left: 14px;
+  }
+}
+
+/* Unified BaguChecklist study rows (matching CarlRoadmap visual restraint) */
+.bagu-list {
+  gap: 6px;
+}
+
+.chapter-groups {
+  gap: 20px;
+}
+
+.bagu-row-trigger {
+  align-items: flex-start;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.bagu-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.bagu-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bagu-study-card .bagu-title {
+  font-size: 0.93rem;
+  font-weight: 650;
+  line-height: 1.38;
+  color: var(--text);
+}
+
+.bagu-study-card .bagu-prompts {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bagu-study-card.problem-card-open .bagu-prompts {
+  display: block;
+  overflow: visible;
+}
+
+.bagu-drawer {
+  gap: 10px;
+}
+
+.bagu-drawer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bagu-source-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mini-btn-accent {
+  background: var(--primary-tint);
+  color: var(--primary-text);
+  border-color: transparent;
+}
+
+.ds-op-complex-mobile {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-left: 4px;
 }

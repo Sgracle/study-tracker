@@ -23,6 +23,7 @@ import {
 import { AlgoVisualizer } from './AlgoVisualizer'
 import { CodeViewer } from './CodeViewer'
 import { DsBasicsPanel } from './DsBasicsPanel'
+import { ZapIcon } from './Icons'
 import { ItemNoteInput } from './ItemNoteInput'
 import { ProblemFocusView } from './ProblemFocusView'
 
@@ -872,8 +873,11 @@ export function CarlRoadmap({
               className="today-flash-bar"
               onClick={onJumpFlash}
             >
-              <span>
-                ⚡ 八股速刷{dueBaguCount > 0 ? ` · 待复 ${dueBaguCount}` : ' · 10 张'}
+              <span className="inline-icon-btn">
+                <ZapIcon />
+                <span>
+                  八股速刷{dueBaguCount > 0 ? ` · 待复 ${dueBaguCount}` : ' · 10 张'}
+                </span>
               </span>
               <span aria-hidden="true">→</span>
             </button>

@@ -8,6 +8,7 @@ import {
   setSoundEnabled,
 } from '../utils/feedback'
 import { isProgressDue } from '../utils/spacedReview'
+import { VolumeOffIcon, VolumeOnIcon } from './Icons'
 import { StudyHeatmap } from './StudyHeatmap'
 
 const DAILY_ALGO_TARGET = 3
@@ -219,12 +220,12 @@ export function StatsBar({
       </button>
 
       {expanded && (
-        <div className="stats-expanded-wrap">
-          <div className={`card daily-ring-banner ${dailyComplete ? 'daily-ring-banner-done' : ''}`}>
+        <div className="stats-expanded-wrap stats-panel-flat">
+          <div className={`stats-flat-row daily-ring-banner ${dailyComplete ? 'daily-ring-banner-done' : ''}`}>
             <div className="daily-ring-info">
-              <DailyRingIcon algoRatio={algoRatio} baguRatio={baguRatio} size={34} />
+              <DailyRingIcon algoRatio={algoRatio} baguRatio={baguRatio} size={32} />
               <div className="daily-ring-metrics">
-                <strong>{dailyComplete ? '今日双环已通关 ✓' : '今日微目标'}</strong>
+                <strong>{dailyComplete ? '今日双环已完成' : '今日微目标'}</strong>
                 <span className="muted">
                   算法 {Math.min(todayAlgoCount, DAILY_ALGO_TARGET)}/{DAILY_ALGO_TARGET} · 八股{' '}
                   {Math.min(todayBaguCount, DAILY_BAGU_TARGET)}/{DAILY_BAGU_TARGET}
@@ -244,41 +245,39 @@ export function StatsBar({
             )}
           </div>
 
-          <div className="stats-grid">
-            <article className="card stat-card">
-              <span className="stat-label">累计刷题</span>
-              <strong className="stat-value">{totalProblems}</strong>
-            </article>
-
-            <article className="card stat-card">
+          <div className="stats-metric-strip">
+            <div className="stats-metric-cell stats-metric-primary">
               <span className="stat-label">CodeTop 100</span>
               <strong className="stat-value">
                 {codetopSolvedCount}
-                <span className="stat-total">
-                  {' '}
-                  / {ALL_CODETOP_PROBLEMS.length}
-                </span>
+                <span className="stat-total">/{ALL_CODETOP_PROBLEMS.length}</span>
               </strong>
-            </article>
+            </div>
 
-            <article className="card stat-card">
+            <div className="stats-metric-cell stats-metric-primary">
               <span className="stat-label">八股掌握</span>
               <strong className="stat-value">
                 {baguMasteredCount}
-                <span className="stat-total"> / {ALL_BAGU_TOPICS.length}</span>
+                <span className="stat-total">/{ALL_BAGU_TOPICS.length}</span>
               </strong>
-            </article>
+            </div>
 
-            <article className="card stat-card">
+            <div className="stats-metric-cell">
+              <span className="stat-label">累计刷题</span>
+              <strong className="stat-value-sub">{totalProblems}</strong>
+            </div>
+
+            <div className="stats-metric-cell">
               <span className="stat-label">打卡 / 连卡</span>
-              <strong className="stat-value">
-                {totalDays}
-                <span className="stat-total"> 天 · {currentStreak} 连卡</span>
+              <strong className="stat-value-sub">
+                {totalDays}天 · {currentStreak}连
               </strong>
-            </article>
+            </div>
           </div>
 
-          <StudyHeatmap logs={logs} todayDraft={todayDraft} weeks={10} />
+          <div className="stats-flat-heatmap">
+            <StudyHeatmap logs={logs} todayDraft={todayDraft} weeks={10} />
+          </div>
 
           <div className="stats-util-bar">
             <span className="user-email mobile-only-email">{userEmail}</span>
@@ -295,10 +294,11 @@ export function StatsBar({
               </button>
               <button
                 type="button"
-                className="mini-btn"
+                className="mini-btn inline-icon-btn"
                 onClick={handleToggleSound}
               >
-                {soundOn ? '🔊 音效开' : '🔇 音效关'}
+                {soundOn ? <VolumeOnIcon /> : <VolumeOffIcon />}
+                <span>{soundOn ? '音效开' : '音效关'}</span>
               </button>
               <button
                 type="button"

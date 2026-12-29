@@ -19,6 +19,7 @@ import {
   isExpiredDone,
   isProgressDue,
 } from '../utils/spacedReview'
+import { VolumeOffIcon, VolumeOnIcon, ZapIcon } from './Icons'
 import { MockInterview } from './MockInterview'
 
 interface FlashDrillProps {
@@ -478,10 +479,11 @@ export function FlashDrill({
           <div className="pop-mode-switch" role="tablist" aria-label="速刷或模拟一面">
             <button
               type="button"
-              className={`pop-mode-btn ${drillMode === 'flash' ? 'pop-mode-btn-active' : ''}`}
+              className={`pop-mode-btn inline-icon-btn ${drillMode === 'flash' ? 'pop-mode-btn-active' : ''}`}
               onClick={() => setDrillMode('flash')}
             >
-              ⚡ 速刷
+              <ZapIcon />
+              <span>速刷</span>
             </button>
             <button
               type="button"
@@ -502,7 +504,7 @@ export function FlashDrill({
         <div className="pop-hud-right">
           <button
             type="button"
-            className="pop-hud-btn"
+            className="pop-hud-btn inline-icon-btn"
             aria-label={soundOn ? '关闭音效' : '开启音效'}
             onClick={() => {
               const next = !soundOn
@@ -513,7 +515,7 @@ export function FlashDrill({
               }
             }}
           >
-            {soundOn ? '🔊' : '🔇'}
+            {soundOn ? <VolumeOnIcon /> : <VolumeOffIcon />}
           </button>
           {drillMode === 'flash' && (
             <>

@@ -65,10 +65,6 @@ export function DsBasicsPanel({ onJumpToProblem }: DsBasicsPanelProps) {
   const categoryLabelMap = new Map(
     data.categories.map((cat) => [cat.id, cat.label]),
   )
-  const activeCategory =
-    selectedCat === 'all'
-      ? null
-      : data.categories.find((cat) => cat.id === selectedCat) ?? null
 
   const visibleOps =
     selectedCat === 'all'
@@ -91,18 +87,6 @@ export function DsBasicsPanel({ onJumpToProblem }: DsBasicsPanelProps) {
 
   return (
     <div className="ds-basics-panel view-enter">
-      <div className="ds-basics-intro">
-        <div className="ds-basics-intro-head">
-          <span className="ds-basics-kicker">数据结构原子操作</span>
-          <span className="ds-basics-count">{visibleOps.length} 组动图</span>
-        </div>
-        <p className="ds-basics-summary">
-          {activeCategory
-            ? activeCategory.summary
-            : '点击动图逐帧推进，每一步同步对照执行语句与指针状态变化，夯实高频题底层操作。'}
-        </p>
-      </div>
-
       <div
         className="chapter-pills ds-cat-pills"
         role="tablist"

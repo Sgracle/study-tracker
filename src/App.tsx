@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { BaguChecklist } from './components/BaguChecklist'
 import { CarlRoadmap } from './components/CarlRoadmap'
 import { FlashDrill } from './components/FlashDrill'
+import { ZapIcon } from './components/Icons'
 import { HistoryList } from './components/HistoryList'
 import { LogEditor } from './components/LogEditor'
 import { LoginForm } from './components/LoginForm'
@@ -699,10 +700,11 @@ function Dashboard({ session }: DashboardProps) {
         <button
           type="button"
           aria-current={activeTab === 'flash' ? 'page' : undefined}
-          className={`tab-btn tab-btn-flash ${activeTab === 'flash' ? 'tab-btn-flash-active' : ''}`}
+          className={`tab-btn tab-btn-flash inline-icon-btn ${activeTab === 'flash' ? 'tab-btn-flash-active' : ''}`}
           onClick={() => handleTabChange('flash')}
         >
-          ⚡ 速刷
+          <ZapIcon />
+          <span>速刷</span>
         </button>
         <button
           type="button"

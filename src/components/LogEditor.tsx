@@ -7,6 +7,7 @@ import {
 } from '../data/curriculum'
 import type { DailyLogDraft } from '../types/dailyLog'
 import { getLocalDateString } from '../types/dailyLog'
+import { ZapIcon } from './Icons'
 
 interface LogEditorProps {
   draft: DailyLogDraft
@@ -174,10 +175,11 @@ export function LogEditor({
           </button>
           <button
             type="button"
-            className="btn btn-chip"
+            className="btn btn-chip inline-icon-btn"
             onClick={() => onJumpTab('flash')}
           >
-            ⚡ 速刷
+            <ZapIcon />
+            <span>速刷</span>
           </button>
         </div>
       </section>
