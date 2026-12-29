@@ -1,10 +1,16 @@
-const CACHE_NAME = 'study-tracker-shell-v1'
+const CACHE_NAME = 'study-tracker-shell-v2'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(['./', './index.html', './favicon.svg']))
+      .then((cache) =>
+        cache.addAll(
+          ['./', './index.html', './favicon.svg'].map(
+            (path) => new Request(path, { cache: 'no-cache' }),
+          ),
+        ),
+      )
       .catch(() => undefined)
       .then(() => self.skipWaiting()),
   )
@@ -33,20 +39,20 @@ self.addEventListener('fetch', (event) => {
   // Only cache same-origin static assets & navigation; never intercept Supabase API calls
   if (url.origin !== self.location.origin) return
 
-  // HTML navigation: network-first so updates arrive immediately, cache fallback offline
+  // HTML navigation: network-first bypassing HTTP max-age cache so updates arrive immediately
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     event.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then((res) => {
           if (res.ok) {
             const copy = res.clone()
-            void caches.open(CACHE_NAME).then((cache) => cache.put(req, copy))
+            void caches.open(CACHE_NAME).then((cache) => cache.put(req.url, copy))
           }
           return res
         })
         .catch(() =>
           caches
-            .match(req)
+            .match(req.url)
             .then((cached) => cached || caches.match('./index.html')),
         ),
     )
